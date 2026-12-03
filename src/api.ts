@@ -37,7 +37,9 @@ const pendingRequestKeys = new Map<string, string>();
 
 export async function runMutation<T>(path: string, body: object, idempotent = false): Promise<T> {
   if (!idempotent) return api<T>(path, { body });
-  const fingerprint = `vardaan-pending:${path}:${JSON.stringify(body)}`;
+  const input = new TextEncoder().encode(`${path}:${JSON.stringify(body)}`);
+  const hash = await crypto.subtle.digest('SHA-256', input);
+  const fingerprint = 'vardaan-pending:' + Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('');
   let storage: Storage | undefined;
   let key = pendingRequestKeys.get(fingerprint);
   try {
@@ -53,4 +55,18 @@ export async function runMutation<T>(path: string, body: object, idempotent = fa
   pendingRequestKeys.delete(fingerprint);
   try { storage?.removeItem(fingerprint); } catch { /* request already succeeded */ }
   return result;
+}
+
+export async function downloadCsv(path: string, filename: string) {
+  const response = await fetch(`/api/v1${path}`, { credentials: 'same-origin' });
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw new RequestError(data?.error?.message ?? 'The export could not be downloaded.', response.status);
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
 }

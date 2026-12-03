@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import { api, runMutation } from './api.ts';
+import { api, downloadCsv, runMutation } from './api.ts';
 import type { Branch, Organization } from './api.ts';
 
 type Page<T> = { items: T[]; nextCursor: string | null };
@@ -198,17 +198,7 @@ export function ModuleList<T extends ListItem>({
     setExporting(true);
     setExportError('');
     try {
-      const response = await fetch(`/api/v1${path}?${exportParams}`, { credentials: 'same-origin' });
-      if (!response.ok) {
-        const data = await response.json().catch(() => null);
-        throw new Error(data?.error?.message ?? 'The export could not be downloaded.');
-      }
-      const url = URL.createObjectURL(await response.blob());
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${path.split('/').at(-1)}.csv`;
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+      await downloadCsv(`${path}?${exportParams}`, `${path.split('/').at(-1)}.csv`);
     } catch (failure) {
       setExportError(errorMessage(failure));
     } finally {

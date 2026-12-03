@@ -8,11 +8,12 @@ import { CrmWorkspace } from './crm.tsx';
 import { HrWorkspace } from './hr.tsx';
 import { InventoryWorkspace } from './inventory.tsx';
 import { PosWorkspace } from './pos.tsx';
+import { FinanceWorkspace, InsightWorkspace, OverviewFinance, financeAvailable } from './finance.tsx';
 import { stockAvailable } from './stock-workspace.tsx';
 import { moduleAvailable, RowAction } from './module-workspace.tsx';
 import './style.css';
 
-type Panel = 'overview' | 'branches' | 'team' | 'modules' | 'crm' | 'hr' | 'inventory' | 'pos';
+type Panel = 'overview' | 'branches' | 'team' | 'modules' | 'crm' | 'hr' | 'inventory' | 'pos' | 'finance' | 'insight';
 
 const navigation: { id: Panel; label: string; icon: string }[] = [
   { id: 'overview', label: 'Overview', icon: '◫' },
@@ -22,17 +23,20 @@ const navigation: { id: Panel; label: string; icon: string }[] = [
   { id: 'hr', label: 'HR', icon: '◉' },
   { id: 'inventory', label: 'Inventory', icon: '▤' },
   { id: 'pos', label: 'Point of sale', icon: '▧' },
+  { id: 'finance', label: 'Finance', icon: '◩' },
+  { id: 'insight', label: 'Insight', icon: '▥' },
   { id: 'modules', label: 'Modules', icon: '▦' },
 ];
 
 function visiblePanel(organization: Organization | undefined, panel: Panel) {
   if (panel === 'crm' || panel === 'hr') return !!organization && moduleAvailable(organization, panel);
   if (panel === 'inventory' || panel === 'pos') return !!organization && stockAvailable(organization, panel);
+  if (panel === 'finance' || panel === 'insight') return !!organization && financeAvailable(organization);
   return true;
 }
 
 function productAvailable(organization: Organization, product: string) {
-  if (product === 'crm' || product === 'hr' || product === 'inventory' || product === 'pos') {
+  if (product === 'crm' || product === 'hr' || product === 'inventory' || product === 'pos' || product === 'finance' || product === 'insight') {
     return visiblePanel(organization, product);
   }
   return product === 'os' || organization.entitlements.includes(product);
@@ -297,7 +301,7 @@ function Team({ organization }: { organization: Organization }) {
 function Modules({ organization, onNavigate }: { organization: Organization; onNavigate: (panel: Panel) => void }) {
   return <section className="module-grid" aria-label="Workspace modules">{products.map((product) => {
     const enabled = productAvailable(organization, product.id);
-    const panel = product.id === 'crm' || product.id === 'hr' || product.id === 'inventory' || product.id === 'pos' ? product.id : undefined;
+    const panel = product.id === 'crm' || product.id === 'hr' || product.id === 'inventory' || product.id === 'pos' || product.id === 'finance' || product.id === 'insight' ? product.id : undefined;
     return <article className="card module-card" key={product.id}>
       <span className={enabled ? 'tag enabled' : 'tag'}>{enabled ? 'Included' : 'No access'}</span>
       <h2>{product.name}</h2><p className="muted">{product.description}</p>
@@ -313,6 +317,9 @@ function Overview({ organization, onNavigate }: { organization: Organization; on
       <article className="card stat"><span>Included modules</span><strong>{products.filter((product) => productAvailable(organization, product.id)).length}</strong></article>
       <article className="card stat"><span>Your workspace role</span><strong className="role-value">{organization.role}</strong></article>
     </div>
+    {financeAvailable(organization) && <OverviewFinance organization={organization}>
+      <button className="secondary" type="button" onClick={() => onNavigate('insight')}>Open insight</button>
+    </OverviewFinance>}
     <section className="card">
       <h2>Workspace management</h2>
       <div className="quick-links">
@@ -366,6 +373,8 @@ function WorkspaceDetails({
     {panel === 'hr' && visiblePanel(organization, panel) && <HrWorkspace organization={organization} />}
     {panel === 'inventory' && visiblePanel(organization, panel) && <InventoryWorkspace organization={organization} />}
     {panel === 'pos' && visiblePanel(organization, panel) && <PosWorkspace organization={organization} />}
+    {panel === 'finance' && visiblePanel(organization, panel) && <FinanceWorkspace organization={organization} />}
+    {panel === 'insight' && visiblePanel(organization, panel) && <InsightWorkspace organization={organization} />}
   </>;
 }
 

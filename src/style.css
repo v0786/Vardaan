@@ -217,3 +217,25 @@ input, select {
   .print-invoice { border: 0; }
   .print-invoice .module-table-wrap { overflow: visible; }
 }
+
+.overview-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 1rem;
+    margin: 0;
+}
+
+.overview-metrics dt { color: var(--muted); }
+.overview-metrics dd { margin: 0.25rem 0 0; font-size: 1.2rem; font-weight: 650; }
+
+.finance-grid,
+.finance-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    gap: 0.8rem;
+}
+
+.finance-filters { align-items: end; }
+.finance-metric h2 { margin: 0 0 0.55rem; font-size: 0.9rem; }
+.finance-metric strong { font-size: clamp(1rem, 4vw, 1.5rem); overflow-wrap: anywhere; }
+.finance-metric p { margin-bottom: 0; }

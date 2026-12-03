@@ -1,7 +1,8 @@
 import { AuthError } from './auth.ts';
 import type { AuthSession, createSupabaseAuth } from './auth.ts';
 import { DataError } from './data-error.ts';
-import { getResource, makeCsv, uuid } from './modules.ts';
+import { getResource, makeCsv, makeCsvTable, uuid } from './modules.ts';
+import { ledgerColumns } from './finance.ts';
 import type { AppDatabase } from './database.ts';
 
 const api = '/api/v1';
@@ -98,7 +99,8 @@ export function createApp({ auth, db, appOrigin }: {
             const moduleRoute = path.match(/^\/api\/v1\/organizations\/([^/]+)\/(crm|hr)\/([^/]+)(?:\/([^/]+)\/([^/]+))?$/);
             const memberRoute = path.match(/^\/api\/v1\/organizations\/([^/]+)\/members(?:\/([^/]+)\/branches)?$/);
             const operationsRoute = path.match(/^\/api\/v1\/organizations\/([^/]+)\/(inventory|pos)\/([^/]+)(?:\/([^/]+)(?:\/([^/]+))?)?$/);
-            if (!organizationRoute && !moduleRoute && !memberRoute && !operationsRoute && ![`${api}/session`, `${api}/organizations`, `${api}/invitations/accept`].includes(path)) {
+            const financeRoute = path.match(/^\/api\/v1\/organizations\/([^/]+)\/finance\/([^/]+)$/);
+            if (!organizationRoute && !moduleRoute && !memberRoute && !operationsRoute && !financeRoute && ![`${api}/session`, `${api}/organizations`, `${api}/invitations/accept`].includes(path)) {
                 throw new DataError(404, 'This endpoint was not found.');
             }
 
@@ -128,6 +130,20 @@ export function createApp({ auth, db, appOrigin }: {
                 const token = textField(await readBody(request), 'token', 43);
                 if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw new DataError(400, 'Enter a valid invitation token.');
                 result = await db.acceptInvitation(actor, token);
+            } else if (financeRoute) {
+                const [, rawOrg, resource] = financeRoute;
+                const org = uuid(rawOrg, 'organization');
+                if (request.method === 'GET') {
+                    const report = await db.finance.report(actor, org, resource, url.searchParams);
+                    if (resource === 'entries' && url.searchParams.get('format') === 'csv') {
+                        const response = makeCsvTable('ledger', ledgerColumns, report.items);
+                        return refreshed ? sessionCookies(response, refreshed) : response;
+                    }
+                    result = report;
+                } else {
+                    result = await db.finance.post(actor, org, resource, await readBody(request));
+                    status = 201;
+                }
             } else if (operationsRoute) {
                 const [, rawOrg, area, resource, rawRecord, action] = operationsRoute;
                 const record = rawRecord ? uuid(rawRecord, 'record') : undefined;

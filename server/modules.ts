@@ -187,15 +187,19 @@ const csvColumns: Record<Resource, string[]> = {
 };
 
 export function makeCsv(resource: Resource, items: Record<string, unknown>[]) {
-    function cell(value: unknown) {
+    return makeCsvTable(resource, csvColumns[resource], items);
+}
+
+export function makeCsvTable(name: string, columns: string[], items: Record<string, unknown>[]) {
+    function cell(value: unknown, column: string) {
         const text = value instanceof Date ? value.toISOString() : String(value ?? '');
-        const safe = /^\s*[=+@-]|^[\t\r\n]/.test(text) ? "'" + text : text;
+        const trustedMinor = column === 'amountMinor' && /^-?\d+$/.test(text);
+        const safe = !trustedMinor && /^\s*[=+@-]|^[\t\r\n]/.test(text) ? "'" + text : text;
         return '"' + safe.replaceAll('"', '""') + '"';
     }
-    const columns = csvColumns[resource];
-    const rows = items.map((item) => columns.map((column) => cell(item[column])).join(','));
+    const rows = items.map((item) => columns.map((column) => cell(item[column], column)).join(','));
     return new Response([columns.join(','), ...rows].join('\r\n') + '\r\n', {
         headers: { 'Cache-Control': 'no-store', 'Content-Type': 'text/csv; charset=utf-8',
-            'Content-Disposition': `attachment; filename="${resource}.csv"` },
+            'Content-Disposition': `attachment; filename="${name}.csv"` },
     });
 }

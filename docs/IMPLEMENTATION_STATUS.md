@@ -41,3 +41,9 @@ Hosted migration history confirmed HR and branch management applied. The CRM mig
 Inventory supports catalog and pricing, suppliers, purchase orders and atomic receipts, branch balances, adjustment replay protection and movement history. POS supports carts, manual tender recording, invoices and printable credit notes. The database posts sale, stock, tender, ledger and invoice in one transaction, with server-side prices and idempotency. Returns are full compensating transactions restricted to owners and assigned managers. Invoice numbering is an internal identifier with no statutory compliance claim.
 
 Native PostgreSQL 17.12 passed purchase receipt replay, concurrent exact-once sale replay, stock contention, unique invoice numbers, one full return, accounting and stock reversal, tenant authorization, and backup/restore checks. Mobile Chromium passed the browser smoke with synthetic API responses. The inventory and POS migrations were verified locally.
+
+## Phase 07 finance and insights
+
+The workspace supports audited expense and other-income entries, a signed cash ledger, branch/date filters, ledger CSV, and revenue, COGS, margin, and cash summaries. Owners and assigned managers or accountants have access. Reports use inclusive branch business dates and an explicit currency. Reversals reduce revenue and COGS. Missing item costs keep margin unavailable, and a period without linked customer sales displays that absence. Current POS does not yet capture customer links.
+
+Native PostgreSQL and the API integration reconciled net sales, returns, costs, expenses, income and cash to synthetic postings. They also checked finance authorization, idempotency, currency, date boundaries, unknown costs and audit events. The mobile Chromium smoke passed report navigation, an exact minor-unit expense, unavailable metrics and CSV download with synthetic API responses. The finance migrations were verified locally.

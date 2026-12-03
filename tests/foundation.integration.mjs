@@ -9,7 +9,7 @@ import { createDatabase } from '../server/database.ts';
 
 const origin = 'http://localhost:5173';
 
-test('onboarding, CRM, HR, purchasing and concurrent POS workflows across isolated sessions', async (t) => {
+test('onboarding, CRM, HR, purchasing, concurrent POS and financial reconciliation across isolated sessions', async (t) => {
     const accounts = new Map();
     const provider = createServer(async (request, response) => {
         const path = new URL(request.url, 'http://localhost');
@@ -184,6 +184,34 @@ test('onboarding, CRM, HR, purchasing and concurrent POS workflows across isolat
     assert.equal((await owner(returnRoute, 'POST', { requestKey: 'return-once' })).id, credit.id);
     assert.equal(await onHand(), 1);
     assert.equal((await owner(`${pos}/sales/${credit.id}`)).reversesSaleId, duplicateCalls[0].id);
+    const finance = `/organizations/${id}/finance`;
+    const parts = new Intl.DateTimeFormat('en', {
+        timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
+    }).formatToParts(new Date(saleDetails.soldAt));
+    const businessDay = ['year', 'month', 'day'].map((type) => parts.find((part) => part.type === type).value).join('-');
+    const query = `start=${businessDay}&end=${businessDay}&branch=${branchId}&currency=INR`;
+    await staff(`${finance}/summary?${query}`, 'GET', undefined, 403);
+    const posting = { branchId, currency: 'INR', businessDate: businessDay };
+    const expense = { ...posting, description: 'Paper', amountMinor: '300', requestKey: 'finance-expense' };
+    const expenseRecord = await owner(`${finance}/expenses`, 'POST', expense, 201);
+    assert.equal((await owner(`${finance}/expenses`, 'POST', expense, 201)).id, expenseRecord.id);
+    await owner(`${finance}/expenses`, 'POST', { ...expense, amountMinor: '301' }, 409);
+    await owner(`${finance}/income`, 'POST',
+        { ...posting, description: 'Packing service', amountMinor: '1200', requestKey: 'finance-income' }, 201);
+    const summary = await owner(`${finance}/summary?${query}`);
+    assert.deepEqual(
+        [summary.netRevenueMinor, summary.cogsMinor, summary.grossMarginMinor, summary.expenseMinor,
+            summary.otherIncomeMinor, summary.netCashMinor, summary.saleCount, summary.returnCount],
+        ['8000', '5000', '3000', '300', '1200', '8900', '2', '1'],
+    );
+    await owner(`${finance}/summary?${query.replace('currency=INR', 'currency=USD')}`, 'GET', undefined, 400);
+    const ledger = await owner(`${finance}/entries?${query}`);
+    assert.equal(ledger.items.length, 5);
+    const financialCsv = await owner(`${finance}/entries?${query}&format=csv`);
+    assert.match(financialCsv, /Packing service/);
+    const audit = await pool.query(`SELECT action FROM vardaan.audit_events
+        WHERE organization_id = $1 AND action LIKE 'finance.%' ORDER BY action`, [id]);
+    assert.equal(audit.rows.length, 3);
     await owner('/auth/signout', 'POST', {});
     await owner('/session', 'GET', undefined, 401);
 });

@@ -31,3 +31,7 @@ The owner authorized the isolated Supabase Free development project. The project
 ## Phase 05 module access
 
 CRM and HR are available by trial role in the development workspace. Owners can grant or remove branch assignments. Branch-scoped managers can use both modules and scoped exports. Staff can use assigned CRM branches, with HR and exports denied. Paid entitlement rules remain part of the billing phase.
+
+## Phase 07 finance definitions
+
+Net sales exclude recorded taxes and deduct returns. COGS uses posted sales cost snapshots and offsets returned costs. Gross margin is unavailable when a selected sale line has no cost. Net cash covers recorded operating ledger movements and is neither settlement balance nor statutory accounting. Low stock counts current tracked branch and SKU pairs at zero or lower. Repeat-customer metrics use linked original purchases during the selected period.
