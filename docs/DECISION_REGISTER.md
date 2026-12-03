@@ -5,7 +5,7 @@
 | Vardaan OS working name, India-first local shops, growth insights | Confirmed product direction | [Context](CONTEXT.md). Trademark clearance remains open. |
 | Supabase-hosted PostgreSQL with portable SQL | Confirmed interim provider | [Context](CONTEXT.md). Hosted implementation and provisioning have a separate gate. |
 | Cashfree, sandbox first, separate SaaS fees and merchant funds | Confirmed direction | [Context](CONTEXT.md), [Payments](PAYMENTS.md). No live activation or merchant settlement authorized. |
-| Frontend, backend, identity, hosting and mobile | Open | Phase 02 owner approval. React/Vite is exploratory. Supabase Auth, Storage, Realtime and Edge Functions are open. |
+| Frontend, backend, identity and pilot hosting | Approved | Phase 02 owner approval on 2026-12-03. Storage, Realtime, Edge Functions and native mobile remain open. |
 | Legal entity, tax, privacy and retention, trademark, pricing and trial | Open | Owner and appropriate legal/commercial review before pilot or launch. |
 | Merchant settlement model, KYC, fees and international eligibility | Open | Provider and owner approval before live merchant payments. |
 
@@ -20,6 +20,6 @@
 | Separate SaaS billing and merchant account namespaces and records | Phase 01 design reviewed | Sandbox verification and settlement decisions remain gated. |
 | Proposed retention windows | Pending approval | Validate with legal/privacy and Cashfree requirements before adopting purge jobs. |
 
-## Phase 02 proposal
+## Phase 02 approval
 
-React/Vite with TypeScript, a same-origin Node.js modular API, Supabase Auth and PostgreSQL, Vercel pilot hosting, and responsive web before selecting a native mobile stack. Owner approval pending. See the [technology and API boundary proposal](PHASE_02_STACK_PROPOSAL.md).
+React/Vite with TypeScript, a same-origin Node.js modular API, Supabase Auth and PostgreSQL, Vercel pilot hosting, and responsive web before selecting a native mobile stack. Owner approved on 2026-12-03 and authorized an isolated Supabase Free development project. See the [technology and API boundary proposal](PHASE_02_STACK_PROPOSAL.md).

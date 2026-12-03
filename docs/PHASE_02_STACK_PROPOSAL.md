@@ -1,6 +1,6 @@
 # Phase 02 technology and API boundary proposal
 
-**Status** · Awaiting owner approval. Applies to the browser-first local-shop MVP.
+**Status** · Owner approved on 2026-12-03. Applies to the browser-first local-shop MVP.
 
 ## Recommended architecture
 
@@ -28,4 +28,4 @@ Organize application modules around identity and onboarding, customer and operat
 
 ## Approval record
 
-Owner approval of this proposal is pending. Record the owner's decision and any modifications in the [decision register](DECISION_REGISTER.md) before adopting the stack. The approval for the isolated Supabase development project is a separate explicit decision.
+On 2026-12-03 the owner approved this stack and authorized creating an isolated Supabase Free development project. See the [decision register](DECISION_REGISTER.md).
