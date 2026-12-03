@@ -1,0 +1,3 @@
+# Proposed API contract
+
+All routes under /api/v1; authenticated routes validate membership and role. GET/POST organizations, branches, products, customers, sales, expenses; POST inventory/adjustments; GET reports/overview; POST billing/checkout, billing/cancel; GET billing/status; POST merchant/onboarding and merchant/orders (phase 2); POST refunds with approval; POST webhooks/cashfree (signature auth, no user session). Validate schemas, paginate lists, use stable error codes and correlation IDs. Require idempotency keys on financial writes; derive price and currency server-side. Webhook processing independent of browser. API contracts are proposed, not implemented.

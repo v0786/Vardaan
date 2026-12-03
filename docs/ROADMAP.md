@@ -1,0 +1,3 @@
+# Roadmap
+
+Phase 0: validate with local shops, confirm legal entity, brand clearance, pricing and Cashfree sandbox access. Phase 1: identity, tenant isolation, catalogue, stock, sales, expenses, CRM and dashboard. Phase 2: sandbox subscription checkout, entitlement tests, policies and pilot. Phase 3: live SaaS billing only after approval; merchant onboarding and settlement sandbox then approved rollout. Phase 4: marketing, growth recommendations, mobile and industry modules. Phase 5: enterprise SSO, audit exports, regional compliance and international payments. Proposed 3–6 month pilot target depends on resources; each phase gated by tests and owner acceptance.

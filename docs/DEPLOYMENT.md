@@ -1,0 +1,3 @@
+# Deployment plan
+
+GitHub CI, Vercel web/API, Supabase database/auth proposed. Separate local, staging and production projects and credentials. Environment placeholders: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY (server only), CASHFREE_APP_ID, CASHFREE_SECRET_KEY, CASHFREE_ENV, CASHFREE_API_VERSION, APP_BASE_URL. Never commit secrets; only public client config exposed. Apply reviewed migrations, configure auth redirects, HTTPS webhooks, monitoring, backups and reconciliation schedule. Smoke test sandbox before enabling live flag. Production gates: approved merchant account, legal/tax review, policies, verified domain, payment acceptance and rollback plan. Roll back app separately from forward-compatible migrations.

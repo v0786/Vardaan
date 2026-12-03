@@ -1,0 +1,3 @@
+# Subscription policy draft
+
+Proposed INR monthly plans: Free 0, Starter 299, Growth 799, Professional 1999, Enterprise custom. Annual pricing, taxes, trial and limits TBD. Version plans; preserve agreed prices for existing periods. Entitlements enforced server-side. Internal states trialing, pending, active, past_due, canceled, expired; map provider statuses explicitly. Mandate approval alone is not paid access. Failed renewal: notify, configurable grace period, then read-only/export access; never delete data automatically. Cancellation at period end by default; refunds handled under approved policy. Mobile digital subscriptions must comply with applicable store billing rules; web Cashfree first.

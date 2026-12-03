@@ -1,0 +1,3 @@
+# Business onboarding
+
+Sign up and verify email; create organization with legal/display name, country, timezone, currency, industry and optional tax registration; create first branch; select plan; invite staff; import catalogue or enter first product; show guided first sale. Collect only necessary data. Merchant payments optional and separate: provider-required business identity, beneficial owner details where required, bank verification and terms acceptance; use provider-hosted collection where possible. Track not_started/pending/approved/rejected/suspended. Allow normal non-payment operations without merchant approval. Show clear remediation for rejection.

@@ -1,0 +1,3 @@
+# Interface guidelines
+
+Working identity Vardaan OS, midnight navy #0B1426, gold #D5B675, neutral surfaces; ensure WCAG AA contrast. Responsive desktop sidebar and mobile navigation. Public pages: landing, pricing, sign-in, policies. App: onboarding, overview, sales, inventory, customers, expenses, reports, billing, team, settings. Payment screens: plan summary, hosted checkout, pending/success/failure, invoices, cancellation. Merchant settings later. Use clear empty/error/loading states, keyboard navigation, localized currency/date, English first with Hindi/Marathi planned. No deceptive growth claims or fake live metrics.

@@ -1,0 +1,3 @@
+# Security and compliance
+
+Deny by default. Owner manages organization; manager scoped to assigned branches; cashier sales only; accountant financial read/export and approved operations. Platform admin separate, MFA and audited break-glass access. RLS plus server authorization on every endpoint; test cross-tenant access and IDOR. Never expose service-role or Cashfree secrets. Encrypt transport and use managed encrypted storage; redact logs. Rate limit auth, checkout and webhooks appropriately. Audit role changes, exports, refunds and billing. Backup/restore drills, dependency scans and incident response. Publish privacy, terms, cancellation/refund and contact policies before launch; review Indian privacy/tax requirements and regional rules before expansion.

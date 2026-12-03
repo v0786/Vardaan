@@ -1,0 +1,3 @@
+# Architecture
+
+Responsive web first; modular monolith with React/Vite frontend, Node server endpoints and Supabase Auth/Postgres/RLS. Vercel hosting proposed. Separate modules: identity, organizations, catalogue, inventory, sales, CRM, finance, analytics, billing and merchant payments. Use database transactions for sale/stock/ledger writes. Tenant context derived from verified membership, never trusted from client alone. Background jobs for reconciliation and notifications; durable retry and dead-letter handling. Provider adapter separates Cashfree from future regional providers. Store timestamps UTC, currency ISO codes and amounts in integer minor units; localize display. Flutter after web validation. Enterprise isolation, SSO and regional residency later.

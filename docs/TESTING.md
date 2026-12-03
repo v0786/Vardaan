@@ -1,0 +1,3 @@
+# Acceptance tests
+
+Unit: money rounding, tax configuration, stock movements, role matrix, entitlement state transitions. Integration: tenant RLS, atomic sale/stock write, duplicate invoice prevention, failed transaction rollback. Payment sandbox: success, failure, abandonment, mandate pending, renewal failure, cancel, partial/full refund, invalid signature, duplicate and out-of-order webhook, amount mismatch, late success, reconciliation discrepancy. E2E: signup → branch → product → sale → dashboard → subscription checkout → verified access. Test mobile/desktop, keyboard and screen reader basics. CI typecheck, lint, unit, integration, build and browser tests. No live launch until critical failures resolved and restore tested.
