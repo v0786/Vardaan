@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import { createHmac, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { test } from 'node:test';
 import pg from 'pg';
@@ -7,9 +8,9 @@ import { createApp } from '../server/app.ts';
 import { createSupabaseAuth } from '../server/auth.ts';
 import { createDatabase } from '../server/database.ts';
 
-const origin = 'http://localhost:5173';
+const origin = 'https://vardaan.example';
 
-test('onboarding, CRM, HR, purchasing, concurrent POS and financial reconciliation across isolated sessions', async (t) => {
+test('onboarding, CRM, HR, purchasing, concurrent POS, financial reconciliation and sandbox billing across isolated sessions', async (t) => {
     const accounts = new Map();
     const provider = createServer(async (request, response) => {
         const path = new URL(request.url, 'http://localhost');
@@ -42,9 +43,36 @@ test('onboarding, CRM, HR, purchasing, concurrent POS and financial reconciliati
 
     const pool = new pg.Pool();
     t.after(() => pool.end());
-    const app = createApp({ appOrigin: origin, db: createDatabase(pool), auth: createSupabaseAuth({
+    const webhookSecret = 'synthetic-billing-integration-secret';
+    let checkoutInput;
+    let refundInput;
+    let mandateStatus = 'ACTIVE';
+    let chargeKind = 'AUTH';
+    let providerPaymentStatus = 'SUCCESS';
+    const billingProvider = {
+        async checkout(input) { checkoutInput = input; return { sessionId: 'synthetic-provider-session' }; },
+        async subscription(id) { return { id, status: mandateStatus, currency: 'INR', amountMinor: '29900', intervalMonths: 1 }; },
+        async payment(_, id) { return { id, providerId: 'provider-canonical-test', kind: chargeKind, status: providerPaymentStatus,
+            amountMinor: '29900', scheduleDate: new Date().toISOString() }; },
+        async cancel() { mandateStatus = 'CANCELLED'; return { status: mandateStatus }; },
+        async refund(input) { refundInput = input; return { status: 'INITIALIZED' }; },
+        async fetchRefund() { return { id: refundInput.refundId, paymentId: refundInput.paymentId,
+            status: 'SUCCESS', amountMinor: refundInput.amountMinor }; },
+    };
+    const app = createApp({ appOrigin: origin, db: createDatabase(pool), billing: {
+        provider: billingProvider, workerPool: pool, webhookSecret,
+    }, auth: createSupabaseAuth({
         url: `http://127.0.0.1:${provider.address().port}`, publishableKey: 'synthetic',
     }) });
+    async function providerWebhook(type, data, expected = 200) {
+        const raw = JSON.stringify({ type, data });
+        const timestamp = String(Date.now());
+        const signature = createHmac('sha256', webhookSecret).update(timestamp).update(raw).digest('base64');
+        const response = await app(new Request(`${origin}/api/v1/webhooks/cashfree`, {
+            method: 'POST', body: raw, headers: { 'x-webhook-timestamp': timestamp, 'x-webhook-signature': signature },
+        }));
+        assert.equal(response.status, expected, await response.text());
+    }
     function browser() {
         let cookie = '';
         return async function request(path, method = 'GET', body, expected = 200, requestOrigin = origin) {
@@ -212,6 +240,39 @@ test('onboarding, CRM, HR, purchasing, concurrent POS and financial reconciliati
     const audit = await pool.query(`SELECT action FROM vardaan.audit_events
         WHERE organization_id = $1 AND action LIKE 'finance.%' ORDER BY action`, [id]);
     assert.equal(audit.rows.length, 3);
+    const billing = `/organizations/${id}/billing`;
+    const plan = (await pool.query("INSERT INTO vardaan.plans (code, name) VALUES ('synthetic-integration','Synthetic billing') RETURNING id")).rows[0].id;
+    const version = (await pool.query(`INSERT INTO vardaan.plan_versions (plan_id, version, price_minor, currency, interval_months)
+        VALUES ($1,1,29900,'INR',1) RETURNING id`, [plan])).rows[0].id;
+    await pool.query('INSERT INTO vardaan.plan_features (plan_version_id,feature_code) VALUES ($1,$2)', [version, 'synthetic-feature']);
+    await pool.query('INSERT INTO vardaan.sandbox_billing_offers (plan_version_id) VALUES ($1)', [version]);
+    assert.equal((await owner(`${billing}/status`)).plans[0].amountMinor, '29900');
+    await staff(`${billing}/status`, 'GET', undefined, 403);
+    const session = await owner(`${billing}/checkout`, 'POST', {
+        planId: version, name: 'Owner', phone: '9876543210', requestKey: randomUUID(),
+    });
+    assert.equal(session.sessionId, 'synthetic-provider-session');
+    assert.equal(new URL(checkoutInput.returnUrl).searchParams.get('billingOrg'), id);
+    assert.equal(checkoutInput.amountMinor, '29900');
+    assert.deepEqual((await owner(`/organizations/${id}`)).entitlements, []);
+    const charge = { subscription_id: checkoutInput.subscriptionId, payment_id: 'merchant-charge-1', payment_amount: 1 };
+    await providerWebhook('SUBSCRIPTION_PAYMENT_SUCCESS', charge);
+    assert.deepEqual((await owner(`/organizations/${id}`)).entitlements, []);
+    chargeKind = 'CHARGE';
+    providerPaymentStatus = 'FAILED';
+    await providerWebhook('SUBSCRIPTION_PAYMENT_FAILED', charge);
+    assert.deepEqual((await owner(`/organizations/${id}`)).entitlements, []);
+    providerPaymentStatus = 'SUCCESS';
+    await providerWebhook('SUBSCRIPTION_PAYMENT_SUCCESS', { ...charge, payment_amount: 2 });
+    await providerWebhook('SUBSCRIPTION_PAYMENT_SUCCESS', { ...charge, payment_amount: 2 });
+    assert.deepEqual((await owner(`/organizations/${id}`)).entitlements, ['synthetic-feature']);
+    const paid = (await owner(`${billing}/status`)).payments.find((payment) => payment.status === 'paid');
+    assert.equal(paid.refundableMinor, '29900');
+    await owner(`${billing}/cancel`, 'POST', {});
+    assert.deepEqual((await owner(`/organizations/${id}`)).entitlements, ['synthetic-feature']);
+    await owner(`${billing}/refund`, 'POST', { paymentId: paid.id, amountMinor: '29900', requestKey: randomUUID() });
+    await providerWebhook('SUBSCRIPTION_REFUND_STATUS', { refund_id: refundInput.refundId, payment_id: refundInput.paymentId });
+    assert.deepEqual((await owner(`/organizations/${id}`)).entitlements, []);
     await owner('/auth/signout', 'POST', {});
     await owner('/session', 'GET', undefined, 401);
 });

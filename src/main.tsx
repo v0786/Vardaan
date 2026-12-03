@@ -11,9 +11,10 @@ import { PosWorkspace } from './pos.tsx';
 import { FinanceWorkspace, InsightWorkspace, OverviewFinance, financeAvailable } from './finance.tsx';
 import { stockAvailable } from './stock-workspace.tsx';
 import { moduleAvailable, RowAction } from './module-workspace.tsx';
+import { BillingWorkspace, billingAvailable } from './billing.tsx';
 import './style.css';
 
-type Panel = 'overview' | 'branches' | 'team' | 'modules' | 'crm' | 'hr' | 'inventory' | 'pos' | 'finance' | 'insight';
+type Panel = 'overview' | 'branches' | 'team' | 'modules' | 'crm' | 'hr' | 'inventory' | 'pos' | 'finance' | 'insight' | 'billing';
 
 const navigation: { id: Panel; label: string; icon: string }[] = [
   { id: 'overview', label: 'Overview', icon: '◫' },
@@ -26,12 +27,14 @@ const navigation: { id: Panel; label: string; icon: string }[] = [
   { id: 'finance', label: 'Finance', icon: '◩' },
   { id: 'insight', label: 'Insight', icon: '▥' },
   { id: 'modules', label: 'Modules', icon: '▦' },
+  { id: 'billing', label: 'Billing', icon: '◇' },
 ];
 
 function visiblePanel(organization: Organization | undefined, panel: Panel) {
   if (panel === 'crm' || panel === 'hr') return !!organization && moduleAvailable(organization, panel);
   if (panel === 'inventory' || panel === 'pos') return !!organization && stockAvailable(organization, panel);
   if (panel === 'finance' || panel === 'insight') return !!organization && financeAvailable(organization);
+  if (panel === 'billing') return !!organization && billingAvailable(organization);
   return true;
 }
 
@@ -362,6 +365,7 @@ function WorkspaceDetails({
     <button className="secondary" onClick={() => { setError(''); setAttempt(attempt + 1); }}>Retry</button>
   </section>;
   if (!organization) return <Feedback>Loading workspace…</Feedback>;
+  if (!visiblePanel(organization, panel)) return <Feedback error>Your role does not have access to this section.</Feedback>;
 
   return <>
     <header className="page-title"><p className="eyebrow">{organization.name}</p><h1>{navigation.find((item) => item.id === panel)?.label}</h1></header>
@@ -375,12 +379,26 @@ function WorkspaceDetails({
     {panel === 'pos' && visiblePanel(organization, panel) && <PosWorkspace organization={organization} />}
     {panel === 'finance' && visiblePanel(organization, panel) && <FinanceWorkspace organization={organization} />}
     {panel === 'insight' && visiblePanel(organization, panel) && <InsightWorkspace organization={organization} />}
+    {panel === 'billing' && <BillingWorkspace organization={organization} />}
   </>;
 }
 
 function Workspace({ session, onSession }: { session: Session; onSession: (session: Session | null) => void }) {
-  const [selected, setSelected] = useState<string | null>(session.organizations[0]?.id ?? null);
-  const [panel, setPanel] = useState<Panel>('overview');
+  const [returningWorkspace] = useState(() => {
+    const query = new URLSearchParams(window.location.search);
+    const organization = query.get('billingOrg');
+    return query.get('billing') === 'return' && session.organizations.some(({ id }) => id === organization)
+      ? organization : null;
+  });
+  const [selected, setSelected] = useState<string | null>(returningWorkspace ?? session.organizations[0]?.id ?? null);
+  const [panel, setPanel] = useState<Panel>(returningWorkspace ? 'billing' : 'overview');
+  useEffect(() => {
+    const location = new URL(window.location.href);
+    if (location.searchParams.get('billing') !== 'return') return;
+    location.searchParams.delete('billing');
+    location.searchParams.delete('billingOrg');
+    window.history.replaceState(null, '', location.pathname + location.search + location.hash);
+  }, []);
   const [notice, setNotice] = useState('');
   const action = useAction();
   const [access, setAccess] = useState<Organization>();

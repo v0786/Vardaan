@@ -5,6 +5,7 @@ import { DataError } from './data-error.ts';
 import { createModules } from './modules.ts';
 import { createOperations } from './operations.ts';
 import { createFinance } from './finance.ts';
+import { createBillingStore } from './billing.ts';
 
 type Organization = { id: string; name: string };
 type Branch = { id: string; name: string; code: string };
@@ -61,6 +62,7 @@ export function createDatabase(pool: Pool) {
         modules: createModules(useDatabase),
         operations: createOperations(useDatabase),
         finance: createFinance(useDatabase),
+        billing: createBillingStore(useDatabase),
         members: (actor: AuthIdentity, org: string) => useDatabase(actor, org, async (client) => ({
             items: (await client.query('SELECT id, email, role, branch_ids AS "branchIds" FROM vardaan.organization_members()')).rows,
         })),

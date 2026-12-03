@@ -3,6 +3,7 @@ import pg from 'pg';
 import { createApp } from './app.ts';
 import { createSupabaseAuth } from './auth.ts';
 import { createDatabase } from './database.ts';
+import { createCashfree } from './cashfree.ts';
 
 function required(name: string) {
     const value = process.env[name];
@@ -11,8 +12,18 @@ function required(name: string) {
 }
 
 const appOrigin = required('APP_ORIGIN');
+const checkoutEnabled = process.env.CASHFREE_SANDBOX_ENABLED === 'true';
+const billing = checkoutEnabled ? {
+    provider: createCashfree({
+        clientId: required('CASHFREE_SANDBOX_APP_ID'),
+        clientSecret: required('CASHFREE_SANDBOX_SECRET_KEY'),
+    }),
+    webhookSecret: required('CASHFREE_SANDBOX_SECRET_KEY'),
+    workerPool: new pg.Pool({ connectionString: required('BILLING_DATABASE_URL'), max: 2 }),
+} : undefined;
 const app = createApp({
     appOrigin,
+    billing,
     db: createDatabase(new pg.Pool({ connectionString: required('DATABASE_URL'), max: 5 })),
     auth: createSupabaseAuth({
         url: required('SUPABASE_URL'),
@@ -21,13 +32,13 @@ const app = createApp({
     }),
 });
 
-async function readRequestBody(request: IncomingMessage) {
+async function readRequestBody(request: IncomingMessage, maxBytes: number) {
     const chunks: Buffer[] = [];
     let bytes = 0;
     for await (const chunk of request.iterator({ destroyOnReturn: false })) {
         const block = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
         bytes += block.byteLength;
-        if (bytes > 8192) return undefined;
+        if (bytes > maxBytes) return undefined;
         chunks.push(block);
     }
     return Buffer.concat(chunks);
@@ -42,13 +53,14 @@ createServer(async (incoming, outgoing) => {
             if (Array.isArray(value)) for (const item of value) headers.append(name, item);
         }
         const hasBody = method !== 'GET' && method !== 'HEAD';
-        const buffer = hasBody ? await readRequestBody(incoming) : undefined;
+        const url = new URL(incoming.url ?? '/', appOrigin);
+        const maxBytes = url.pathname === '/api/v1/webhooks/cashfree' ? 65536 : 8192;
+        const buffer = hasBody ? await readRequestBody(incoming, maxBytes) : undefined;
         if (hasBody && !buffer) {
             outgoing.writeHead(413, { 'Content-Type': 'application/json', Connection: 'close' });
             outgoing.end(JSON.stringify({ error: { message: 'Request is too large.' } }));
             return;
         }
-        const url = new URL(incoming.url ?? '/', appOrigin);
         const response = await app(new Request(url, {
             method,
             headers,

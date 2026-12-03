@@ -239,3 +239,5 @@ input, select {
 .finance-metric h2 { margin: 0 0 0.55rem; font-size: 0.9rem; }
 .finance-metric strong { font-size: clamp(1rem, 4vw, 1.5rem); overflow-wrap: anywhere; }
 .finance-metric p { margin-bottom: 0; }
+
+.billing-payment { width: 100%; }

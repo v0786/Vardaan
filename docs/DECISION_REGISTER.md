@@ -35,3 +35,7 @@ CRM and HR are available by trial role in the development workspace. Owners can 
 ## Phase 07 finance definitions
 
 Net sales exclude recorded taxes and deduct returns. COGS uses posted sales cost snapshots and offsets returned costs. Gross margin is unavailable when a selected sale line has no cost. Net cash covers recorded operating ledger movements and is neither settlement balance nor statutory accounting. Low stock counts current tracked branch and SKU pairs at zero or lower. Repeat-customer metrics use linked original purchases during the selected period.
+
+## Phase 08 sandbox scope
+
+Cashfree subscriptions use the sandbox API and keep SaaS billing separate from merchant money. The owner chose synthetic tests for this iteration. Provider-backed tests require configured sandbox secrets and an authorized HTTPS test target. Plan pricing and merchant settlement arrangements remain open.

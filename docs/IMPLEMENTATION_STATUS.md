@@ -47,3 +47,9 @@ Native PostgreSQL 17.12 passed purchase receipt replay, concurrent exact-once sa
 The workspace supports audited expense and other-income entries, a signed cash ledger, branch/date filters, ledger CSV, and revenue, COGS, margin, and cash summaries. Owners and assigned managers or accountants have access. Reports use inclusive branch business dates and an explicit currency. Reversals reduce revenue and COGS. Missing item costs keep margin unavailable, and a period without linked customer sales displays that absence. Current POS does not yet capture customer links.
 
 Native PostgreSQL and the API integration reconciled net sales, returns, costs, expenses, income and cash to synthetic postings. They also checked finance authorization, idempotency, currency, date boundaries, unknown costs and audit events. The mobile Chromium smoke passed report navigation, an exact minor-unit expense, unavailable metrics and CSV download with synthetic API responses. The finance migrations were verified locally.
+
+## Phase 08 Cashfree sandbox implementation
+
+The owner billing portal, sandbox API adapter, signed webhook handler and billing migration are implemented and verified with synthetic responses. Native PostgreSQL verified membership and owner scope, mandate versus payment separation, exact amount matching, replay, failed and late charges, cancellation, partial and full refunds, and backup/restore. The browser smoke verified sandbox checkout state and owner controls using synthetic API and SDK responses.
+
+The real Cashfree sandbox gate remains open. The owner requested synthetic testing for now. The code ships with the sandbox switch disabled and no priced sandbox offers. Real provider checks require sandbox credentials and an authorized HTTPS webhook target. Hosted migration coverage is recorded above. No merchant onboarding, production deployment or live payments were performed. [Sandbox setup and verification plan](CASHFREE_SANDBOX.md)

@@ -3,6 +3,8 @@ import type { AuthSession, createSupabaseAuth } from './auth.ts';
 import { DataError } from './data-error.ts';
 import { getResource, makeCsv, makeCsvTable, uuid } from './modules.ts';
 import { ledgerColumns } from './finance.ts';
+import { createBillingActions, createBillingWebhook } from './billing.ts';
+import { CashfreeError } from './cashfree.ts';
 import type { AppDatabase } from './database.ts';
 
 const api = '/api/v1';
@@ -48,11 +50,14 @@ function readCookie(request: Request, name: string): string | undefined {
     try { return raw ? decodeURIComponent(raw) : undefined; } catch { return undefined; }
 }
 
-export function createApp({ auth, db, appOrigin }: {
+export function createApp({ auth, db, appOrigin, billing }: {
     auth: ReturnType<typeof createSupabaseAuth>; db: AppDatabase; appOrigin: string;
+    billing?: Parameters<typeof createBillingWebhook>[0];
 }) {
     const origin = new URL(appOrigin).origin;
     const secure = origin.startsWith('https:');
+    const billingActions = createBillingActions(db.billing, billing, origin);
+    const cashfreeWebhook = createBillingWebhook(billing);
 
     function sessionCookies(response: Response, session?: AuthSession) {
         const attributes = `Path=/; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`;
@@ -69,6 +74,9 @@ export function createApp({ auth, db, appOrigin }: {
         let refreshed: AuthSession | undefined;
         try {
             if (request.method !== 'GET' && request.method !== 'POST') return json({ error: { message: 'Method is unsupported.' } }, 405);
+            if (request.method === 'POST' && path === `${api}/webhooks/cashfree`) {
+                return json(await cashfreeWebhook(request));
+            }
             if (request.method === 'POST' && request.headers.get('origin') !== origin) {
                 throw new DataError(403, 'The request origin is not permitted.');
             }
@@ -100,7 +108,8 @@ export function createApp({ auth, db, appOrigin }: {
             const memberRoute = path.match(/^\/api\/v1\/organizations\/([^/]+)\/members(?:\/([^/]+)\/branches)?$/);
             const operationsRoute = path.match(/^\/api\/v1\/organizations\/([^/]+)\/(inventory|pos)\/([^/]+)(?:\/([^/]+)(?:\/([^/]+))?)?$/);
             const financeRoute = path.match(/^\/api\/v1\/organizations\/([^/]+)\/finance\/([^/]+)$/);
-            if (!organizationRoute && !moduleRoute && !memberRoute && !operationsRoute && !financeRoute && ![`${api}/session`, `${api}/organizations`, `${api}/invitations/accept`].includes(path)) {
+            const billingRoute = path.match(/^\/api\/v1\/organizations\/([^/]+)\/billing\/(status|checkout|cancel|refund)$/);
+            if (!organizationRoute && !moduleRoute && !memberRoute && !operationsRoute && !financeRoute && !billingRoute && ![`${api}/session`, `${api}/organizations`, `${api}/invitations/accept`].includes(path)) {
                 throw new DataError(404, 'This endpoint was not found.');
             }
 
@@ -130,6 +139,10 @@ export function createApp({ auth, db, appOrigin }: {
                 const token = textField(await readBody(request), 'token', 43);
                 if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw new DataError(400, 'Enter a valid invitation token.');
                 result = await db.acceptInvitation(actor, token);
+            } else if (billingRoute) {
+                const [, rawOrg, action] = billingRoute;
+                const input = request.method === 'POST' ? await readBody(request) : undefined;
+                result = await billingActions(actor, uuid(rawOrg, 'organization'), action, input);
             } else if (financeRoute) {
                 const [, rawOrg, resource] = financeRoute;
                 const org = uuid(rawOrg, 'organization');
@@ -210,6 +223,9 @@ export function createApp({ auth, db, appOrigin }: {
             const response = result === undefined ? json({ error: { message: 'Method is unsupported.' } }, 405) : json(result, status);
             return refreshed ? sessionCookies(response, refreshed) : response;
         } catch (error) {
+            if (error instanceof CashfreeError) {
+                return json({ error: { message: error.message } }, error.status);
+            }
             if (error instanceof DataError || error instanceof AuthError) {
                 const response = json({ error: { message: error.message } }, error.status);
                 if (error.status === 401) return sessionCookies(response);
