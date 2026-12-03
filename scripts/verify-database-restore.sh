@@ -72,6 +72,9 @@ verify() {
 }
 
 verify vardaan_source
+if [[ "${1:-}" == "--app" ]]; then
+    PGDATABASE=vardaan_source node --test "$repository/tests/foundation.integration.mjs"
+fi
 pg_dump --format=custom --file="$scratch/source.dump" vardaan_source
 pg_restore --exit-on-error --single-transaction --dbname=vardaan_restored "$scratch/source.dump"
 
