@@ -4,16 +4,30 @@ import { createRoot } from 'react-dom/client';
 import { api, RequestError } from './api.ts';
 import type { Organization, OrganizationSummary, Session } from './api.ts';
 import { products } from './catalog.mjs';
+import { CrmWorkspace } from './crm.tsx';
+import { HrWorkspace } from './hr.tsx';
+import { moduleAvailable, RowAction } from './module-workspace.tsx';
 import './style.css';
 
-type Panel = 'overview' | 'branches' | 'team' | 'modules';
+type Panel = 'overview' | 'branches' | 'team' | 'modules' | 'crm' | 'hr';
 
 const navigation: { id: Panel; label: string; icon: string }[] = [
   { id: 'overview', label: 'Overview', icon: '◫' },
   { id: 'branches', label: 'Branches', icon: '◈' },
   { id: 'team', label: 'Team', icon: '◎' },
+  { id: 'crm', label: 'CRM', icon: '◇' },
+  { id: 'hr', label: 'HR', icon: '◉' },
   { id: 'modules', label: 'Modules', icon: '▦' },
 ];
+
+function visiblePanel(organization: Organization | undefined, panel: Panel) {
+  return panel !== 'crm' && panel !== 'hr' || !!organization && moduleAvailable(organization, panel);
+}
+
+function productAvailable(organization: Organization, product: string) {
+  if (product === 'crm' || product === 'hr') return moduleAvailable(organization, product);
+  return product === 'os' || organization.entitlements.includes(product);
+}
 
 function message(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong. Try again.';
@@ -190,6 +204,42 @@ function Branches({ organization, refresh }: { organization: Organization; refre
   </div>;
 }
 
+type TeamMember = { id: string; email: string | null; role: string; branchIds: string[] };
+
+function TeamAccess({ organization }: { organization: Organization }) {
+  const [members, setMembers] = useState<TeamMember[]>();
+  const [error, setError] = useState('');
+  const [version, setVersion] = useState(0);
+  const base = `/organizations/${organization.id}/members`;
+  useEffect(() => {
+    const request = new AbortController();
+    setError('');
+    void api<{ items: TeamMember[] }>(base, { signal: request.signal }).then(({ items }) => setMembers(items)).catch((failure: unknown) => {
+      if (!request.signal.aborted) setError(message(failure));
+    });
+    return () => request.abort();
+  }, [base, version]);
+
+  return <section className="card">
+    <h2>Branch access</h2>
+    <Feedback error>{error}</Feedback>
+    {!members && !error && <Feedback>Loading team members…</Feedback>}
+    {members?.length === 0 && <p className="muted">No members are available.</p>}
+    {members?.map(({ id, email, role, branchIds }) =>
+      <details className="member-access" key={id}>
+        <summary><strong>{email ?? id}</strong><span className="tag role-value">{role}</span></summary>
+        {role === 'owner' ? <p className="muted">Owners can access all active branches.</p>
+          : <ul className="directory">{organization.branches.map((branch) => {
+            const granted = branchIds.includes(branch.id);
+            return <li key={branch.id}><span>{branch.name}</span><RowAction
+              label={granted ? 'Remove access' : 'Grant access'} path={`${base}/${id}/branches`}
+              body={{ branchId: branch.id, granted: !granted }} onSaved={() => setVersion((current) => current + 1)} /></li>;
+          })}</ul>}
+      </details>,
+    )}
+  </section>;
+}
+
 function Team({ organization }: { organization: Organization }) {
   const action = useAction();
   const [token, setToken] = useState('');
@@ -211,7 +261,7 @@ function Team({ organization }: { organization: Organization }) {
     return <section className="card"><h2>Team access</h2><p className="muted">Your workspace owner can invite team members.</p></section>;
   }
 
-  return <section className="card setup-card">
+  return <div className="content-grid"><section className="card setup-card">
     <h2>Invite a team member</h2>
     <form className="stack" onSubmit={submit}>
       <label>Work email<input type="email" name="email" required /></label>
@@ -232,15 +282,17 @@ function Team({ organization }: { organization: Organization }) {
         })}>Copy token</button>}
       <Feedback>{copied && 'Token copied.'}</Feedback>
     </div>}
-  </section>;
+  </section><TeamAccess organization={organization} /></div>;
 }
 
-function Modules({ organization }: { organization: Organization }) {
+function Modules({ organization, onNavigate }: { organization: Organization; onNavigate: (panel: Panel) => void }) {
   return <section className="module-grid" aria-label="Workspace modules">{products.map((product) => {
-    const enabled = product.id === 'os' || organization.entitlements.includes(product.id);
+    const enabled = productAvailable(organization, product.id);
+    const panel = product.id === 'crm' || product.id === 'hr' ? product.id : undefined;
     return <article className="card module-card" key={product.id}>
       <span className={enabled ? 'tag enabled' : 'tag'}>{enabled ? 'Included' : 'No access'}</span>
       <h2>{product.name}</h2><p className="muted">{product.description}</p>
+      {enabled && panel && <button type="button" className="secondary module-open" onClick={() => onNavigate(panel)}>Open {panel.toUpperCase()}</button>}
     </article>;
   })}</section>;
 }
@@ -249,13 +301,13 @@ function Overview({ organization, onNavigate }: { organization: Organization; on
   return <>
     <div className="stats">
       <article className="card stat"><span>Accessible branches</span><strong>{organization.branches.length}</strong></article>
-      <article className="card stat"><span>Included modules</span><strong>{products.filter((product) => product.id === 'os' || organization.entitlements.includes(product.id)).length}</strong></article>
+      <article className="card stat"><span>Included modules</span><strong>{products.filter((product) => productAvailable(organization, product.id)).length}</strong></article>
       <article className="card stat"><span>Your workspace role</span><strong className="role-value">{organization.role}</strong></article>
     </div>
     <section className="card">
       <h2>Workspace management</h2>
       <div className="quick-links">
-        {navigation.filter(({ id }) => id !== 'overview').map(({ id, icon, label }) =>
+        {navigation.filter(({ id }) => id !== 'overview' && visiblePanel(organization, id)).map(({ id, icon, label }) =>
           <button key={id} className="secondary quick-link" onClick={() => onNavigate(id)}>
             <span aria-hidden="true">{icon}</span>{label}<span className="quick-arrow" aria-hidden="true">→</span>
           </button>,
@@ -265,20 +317,29 @@ function Overview({ organization, onNavigate }: { organization: Organization; on
   </>;
 }
 
-function WorkspaceDetails({ id, panel, onNavigate }: { id: string; panel: Panel; onNavigate: (panel: Panel) => void }) {
+function WorkspaceDetails({
+  id, panel, onNavigate, onResolved,
+}: { id: string; panel: Panel; onNavigate: (panel: Panel) => void; onResolved: (value: Organization) => void }) {
   const [organization, setOrganization] = useState<Organization>();
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const request = new AbortController();
-    api<Organization>(`/organizations/${id}`, { signal: request.signal }).then(setOrganization).catch((failure: unknown) => {
+    api<Organization>(`/organizations/${id}`, { signal: request.signal }).then((value) => {
+      if (!request.signal.aborted) {
+        setOrganization(value);
+        onResolved(value);
+      }
+    }).catch((failure: unknown) => {
       if (!request.signal.aborted) setError(message(failure));
     });
     return () => request.abort();
-  }, [id, attempt]);
+  }, [id, attempt, onResolved]);
 
   async function refresh() {
-    setOrganization(await api<Organization>(`/organizations/${id}`));
+    const value = await api<Organization>(`/organizations/${id}`);
+    setOrganization(value);
+    onResolved(value);
   }
 
   if (error) return <section className="card"><Feedback error>{error}</Feedback>
@@ -291,7 +352,9 @@ function WorkspaceDetails({ id, panel, onNavigate }: { id: string; panel: Panel;
     {panel === 'overview' && <Overview organization={organization} onNavigate={onNavigate} />}
     {panel === 'branches' && <Branches organization={organization} refresh={refresh} />}
     {panel === 'team' && <Team organization={organization} />}
-    {panel === 'modules' && <Modules organization={organization} />}
+    {panel === 'modules' && <Modules organization={organization} onNavigate={onNavigate} />}
+    {panel === 'crm' && visiblePanel(organization, panel) && <CrmWorkspace organization={organization} />}
+    {panel === 'hr' && visiblePanel(organization, panel) && <HrWorkspace organization={organization} />}
   </>;
 }
 
@@ -300,11 +363,13 @@ function Workspace({ session, onSession }: { session: Session; onSession: (sessi
   const [panel, setPanel] = useState<Panel>('overview');
   const [notice, setNotice] = useState('');
   const action = useAction();
+  const [access, setAccess] = useState<Organization>();
   const activeId = session.organizations.some(({ id }) => id === selected) ? selected : null;
   const initials = session.email.slice(0, 1).toUpperCase();
 
   function select(id: string | null) {
     setSelected(id);
+    setAccess(undefined);
     setPanel('overview');
     setNotice('');
   }
@@ -335,7 +400,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: (sessi
         </select>
       </div>
       {activeId && <nav aria-label="Workspace sections">
-        {navigation.map(({ id, icon, label }) =>
+        {navigation.filter(({ id }) => visiblePanel(access?.id === activeId ? access : undefined, id)).map(({ id, icon, label }) =>
           <button className="nav-item" key={id} type="button" aria-current={panel === id ? 'page' : undefined} onClick={() => setPanel(id)}>
             <span aria-hidden="true">{icon}</span>{label}
           </button>,
@@ -353,7 +418,7 @@ function Workspace({ session, onSession }: { session: Session; onSession: (sessi
       <main className="workspace-content" id="workspace-content">
         <Feedback error>{action.error}</Feedback>
         <Feedback>{notice}</Feedback>
-        {activeId ? <WorkspaceDetails key={activeId} id={activeId} panel={panel} onNavigate={setPanel} /> : <>
+        {activeId ? <WorkspaceDetails key={activeId} id={activeId} panel={panel} onNavigate={setPanel} onResolved={setAccess} /> : <>
           <header className="page-title"><h1>Set up your workspace</h1></header>
           <div className="content-grid">
             <WorkspaceSetup onCreated={organizationCreated} />

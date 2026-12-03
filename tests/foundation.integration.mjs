@@ -9,7 +9,7 @@ import { createDatabase } from '../server/database.ts';
 
 const origin = 'http://localhost:5173';
 
-test('signup, confirmed sign-in, organization onboarding and invitation across separate sessions', async (t) => {
+test('onboarding, branch authorization, CRM conversion and HR approval across isolated sessions', async (t) => {
     const accounts = new Map();
     const provider = createServer(async (request, response) => {
         const path = new URL(request.url, 'http://localhost');
@@ -57,7 +57,8 @@ test('signup, confirmed sign-in, organization onboarding and invitation across s
                 assert.ok(cookies.every((header) => header.includes('HttpOnly') && header.includes('SameSite=Lax')));
                 cookie = cookies.map((header) => header.split(';')[0]).join('; ');
             }
-            const data = await response.json();
+            const data = response.headers.get('content-type')?.startsWith('text/csv')
+                ? await response.text() : await response.json();
             assert.equal(response.status, expected, JSON.stringify(data));
             return data;
         };
@@ -95,6 +96,45 @@ test('signup, confirmed sign-in, organization onboarding and invitation across s
     assert.equal(staffOrg.role, 'staff');
     assert.deepEqual(staffOrg.branches, []);
     await staff(`/organizations/${id}/branches`, 'POST', { name: 'Denied', code: 'denied' }, 403);
+    const memberList = await owner(`/organizations/${id}/members`);
+    const staffMember = memberList.items.find((member) => member.email === 'staff@foundation.example');
+    assert.equal(staffMember.role, 'staff');
+    const branchId = org.branches[0].id;
+    const accessPath = `/organizations/${id}/members/${staffMember.id}/branches`;
+    const crm = `/organizations/${id}/crm`;
+    const hr = `/organizations/${id}/hr`;
+    await staff(`${crm}/contacts`, 'POST', { name: 'Denied', branchId }, 403);
+    await owner(accessPath, 'POST', { branchId, granted: true });
+    assert.equal((await staff(`/organizations/${id}`)).branches[0].id, branchId);
+    await outsider(`${crm}/contacts`, 'GET', undefined, 403);
+    const { id: contactId } = await staff(`${crm}/contacts`, 'POST', { name: 'Synthetic buyer', branchId }, 201);
+    const { id: leadId } = await staff(`${crm}/leads`, 'POST', { title: 'Synthetic lead', contactId, branchId }, 201);
+    await staff(`${crm}/leads/${leadId}/stage`, 'POST', { stage: 'qualified' });
+    const converted = await staff(`${crm}/leads/${leadId}/convert`, 'POST', {});
+    assert.equal(converted.contactId, contactId);
+    assert.equal((await staff(`${crm}/leads/${leadId}/convert`, 'POST', {})).contactId, contactId);
+    const leads = await staff(`${crm}/leads?q=synthetic&branch=${branchId}`);
+    assert.equal(leads.items[0].stage, 'won');
+    const { id: activityId } = await staff(`${crm}/activities`, 'POST', { title: 'Follow up', leadId }, 201);
+    await staff(`${crm}/activities/${activityId}/complete`, 'POST', {});
+    assert.ok((await staff(`${crm}/activities`)).items[0].completedAt);
+    await staff(`${crm}/contacts?format=csv`, 'GET', undefined, 403);
+    const csv = await owner(`${crm}/contacts?format=csv`);
+    assert.match(csv, /Synthetic buyer/);
+    await owner(accessPath, 'POST', { branchId, granted: false });
+    assert.deepEqual((await staff(`${crm}/contacts`)).items, []);
+    await staff(`${hr}/employees`, 'GET', undefined, 403);
+    const { id: employeeId } = await owner(`${hr}/employees`, 'POST',
+        { name: 'Synthetic employee', number: 'TEST01', branchId }, 201);
+    await owner(`${hr}/attendance`, 'POST', {
+        employeeId, startedAt: '2026-12-03T09:00:00+05:30', endedAt: '2026-12-03T17:00:00+05:30',
+    }, 201);
+    await owner(`${hr}/leave`, 'POST', { employeeId, startsOn: '2026-12-06', endsOn: '2026-12-05' }, 400);
+    const { id: leaveId } = await owner(`${hr}/leave`, 'POST',
+        { employeeId, startsOn: '2026-12-05', endsOn: '2026-12-06' }, 201);
+    await owner(`${hr}/leave/${leaveId}/decision`, 'POST', { decision: 'approved' });
+    await owner(`${hr}/leave/${leaveId}/decision`, 'POST', { decision: 'rejected' }, 409);
+    assert.equal((await owner(`${hr}/leave`)).items[0].status, 'approved');
     await owner('/auth/signout', 'POST', {});
     await owner('/session', 'GET', undefined, 401);
 });

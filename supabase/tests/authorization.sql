@@ -143,7 +143,8 @@ BEGIN
         OR EXISTS (SELECT FROM vardaan.branch_memberships
             WHERE membership_id <> '30000000-0000-0000-0000-000000000002' OR revoked_at IS NOT NULL)
         OR (SELECT array_agg(display_name ORDER BY display_name) FROM vardaan.contacts)
-        IS DISTINCT FROM ARRAY['Synthetic A']
+        IS DISTINCT FROM (CASE WHEN to_regprocedure('vardaan.crm_branch_access(uuid,uuid)') IS NULL
+            THEN ARRAY['Synthetic A'] ELSE NULL END)
     THEN
         RAISE EXCEPTION 'Staff membership, branch assignment, or contact scope was wrong';
     END IF;

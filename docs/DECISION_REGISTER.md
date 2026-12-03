@@ -27,3 +27,7 @@ React/Vite with TypeScript, a same-origin Node.js modular API, Supabase Auth and
 ## Phase 03 development environment
 
 The owner authorized the isolated Supabase Free development project. The project was created in the connected organization in Mumbai, selected for the India-first pilot. PostgreSQL runtime authorization uses a private non-owner role with transaction-local server-derived actor and organization context.
+
+## Phase 05 module access
+
+CRM and HR are available by trial role in the development workspace. Owners can grant or remove branch assignments. Branch-scoped managers can use both modules and scoped exports. Staff can use assigned CRM branches, with HR and exports denied. Paid entitlement rules remain part of the billing phase.

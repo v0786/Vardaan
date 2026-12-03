@@ -23,3 +23,11 @@ Both versioned migrations are applied in the isolated Supabase Free development 
 The React workspace shell and same-origin Node API implement signup, verified identity and session handling, organization and first-branch onboarding, branch creation, manual staff invitations, permission gates, active entitlement reads and audit events. The dependency lockfile and CI workflow cover lint, typecheck, tests, build and native database verification.
 
 The local signup-to-workspace integration passed with the real API and PostgreSQL and a synthetic Auth provider. The responsive browser smoke passed with synthetic API responses, and hosted SQL fixtures verified the onboarding migration. Hosted email confirmation and deployment were outside these checks. Staff invitations grant organization membership with branch access denied by default.
+
+## Phase 05 CRM and HR
+
+The workspace supports contacts, leads, lead-to-customer conversion, follow-ups, employee records, attendance, and leave decisions. Owners manage branch assignments from Team. CRM allows owners and assigned managers or staff. HR allows owners and assigned managers. CSV export requires an owner or manager and writes a tenant audit entry. Both modules support branch filtering, text search and cursor pagination.
+
+Native PostgreSQL 17.12 passed isolated authorization fixtures, atomic lead conversion, leave decisions, and logical restore. The API integration passed onboarding, denied access, branch assignment and revocation, conversion replay, follow-ups, export authorization and leave validation. Chromium smoke tests at 390px verified the browser workflows with synthetic API responses.
+
+The Phase 05 migrations passed native tests. Supabase migration submissions lost their tool sessions and hosted migration readback showed only Phases 03 and 04. Phase 05 hosting is pending.

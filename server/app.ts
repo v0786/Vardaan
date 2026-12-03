@@ -1,6 +1,7 @@
 import { AuthError } from './auth.ts';
 import type { AuthSession, createSupabaseAuth } from './auth.ts';
-import { DataError } from './database.ts';
+import { DataError } from './data-error.ts';
+import { getResource, makeCsv, uuid } from './modules.ts';
 import type { AppDatabase } from './database.ts';
 
 const api = '/api/v1';
@@ -62,7 +63,8 @@ export function createApp({ auth, db, appOrigin }: {
     }
 
     return async function handle(request: Request): Promise<Response> {
-        const path = new URL(request.url).pathname;
+        const url = new URL(request.url);
+        const path = url.pathname;
         let refreshed: AuthSession | undefined;
         try {
             if (request.method !== 'GET' && request.method !== 'POST') return json({ error: { message: 'Method is unsupported.' } }, 405);
@@ -93,7 +95,9 @@ export function createApp({ auth, db, appOrigin }: {
                 return sessionCookies(json({ ok: true }), await auth.signIn(email, password));
             }
             const organizationRoute = path.match(/^\/api\/v1\/organizations\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/(branches|invitations))?$/i);
-            if (!organizationRoute && ![`${api}/session`, `${api}/organizations`, `${api}/invitations/accept`].includes(path)) {
+            const moduleRoute = path.match(/^\/api\/v1\/organizations\/([^/]+)\/(crm|hr)\/([^/]+)(?:\/([^/]+)\/([^/]+))?$/);
+            const memberRoute = path.match(/^\/api\/v1\/organizations\/([^/]+)\/members(?:\/([^/]+)\/branches)?$/);
+            if (!organizationRoute && !moduleRoute && !memberRoute && ![`${api}/session`, `${api}/organizations`, `${api}/invitations/accept`].includes(path)) {
                 throw new DataError(404, 'This endpoint was not found.');
             }
 
@@ -123,6 +127,43 @@ export function createApp({ auth, db, appOrigin }: {
                 const token = textField(await readBody(request), 'token', 43);
                 if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw new DataError(400, 'Enter a valid invitation token.');
                 result = await db.acceptInvitation(actor, token);
+            } else if (memberRoute) {
+                const [, rawOrg, rawMember] = memberRoute;
+                const org = uuid(rawOrg, 'organization');
+                if (request.method === 'GET' && !rawMember) result = await db.members(actor, org);
+                if (request.method === 'POST' && rawMember) {
+                    const body = await readBody(request);
+                    if (typeof body.granted !== 'boolean') throw new DataError(400, 'Choose whether to grant branch access.');
+                    result = await db.setBranch(actor, org, uuid(rawMember, 'member'), uuid(body.branchId, 'branch'), body.granted);
+                }
+            } else if (moduleRoute) {
+                const [, rawOrg, area, rawResource, rawId, action] = moduleRoute;
+                const resource = getResource(area, rawResource);
+                if (!resource) throw new DataError(404, 'This module resource was not found.');
+                const org = uuid(rawOrg, 'organization');
+                if (request.method === 'GET' && !rawId) {
+                    const exportFile = url.searchParams.get('format') === 'csv';
+                    const optionalUuid = (key: string) => {
+                        const value = url.searchParams.get(key);
+                        return value ? uuid(value, key) : null;
+                    };
+                    const page = await db.modules.list(actor, org, resource, {
+                        query: url.searchParams.get('q') ?? '',
+                        branch: optionalUuid('branch'), after: optionalUuid('after'), export: exportFile,
+                    });
+                    if (exportFile) {
+                        const response = makeCsv(resource, page.items);
+                        return refreshed ? sessionCookies(response, refreshed) : response;
+                    }
+                    result = page;
+                } else if (request.method === 'POST') {
+                    const body = await readBody(request);
+                    if (rawId) result = await db.modules.action(actor, org, resource, uuid(rawId, 'record'), action, body);
+                    else {
+                        result = await db.modules.create(actor, org, resource, body);
+                        status = 201;
+                    }
+                }
             } else if (organizationRoute) {
                 const [, id, action] = organizationRoute;
                 if (request.method === 'GET' && !action) {
