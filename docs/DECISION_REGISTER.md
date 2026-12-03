@@ -23,3 +23,7 @@
 ## Phase 02 approval
 
 React/Vite with TypeScript, a same-origin Node.js modular API, Supabase Auth and PostgreSQL, Vercel pilot hosting, and responsive web before selecting a native mobile stack. Owner approved on 2026-12-03 and authorized an isolated Supabase Free development project. See the [technology and API boundary proposal](PHASE_02_STACK_PROPOSAL.md).
+
+## Phase 03 development environment
+
+The owner authorized the isolated Supabase Free development project. The project was created in the connected organization in Mumbai, selected for the India-first pilot. PostgreSQL runtime authorization uses a private non-owner role with transaction-local server-derived actor and organization context.
