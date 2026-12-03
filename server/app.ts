@@ -97,7 +97,8 @@ export function createApp({ auth, db, appOrigin }: {
             const organizationRoute = path.match(/^\/api\/v1\/organizations\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/(branches|invitations))?$/i);
             const moduleRoute = path.match(/^\/api\/v1\/organizations\/([^/]+)\/(crm|hr)\/([^/]+)(?:\/([^/]+)\/([^/]+))?$/);
             const memberRoute = path.match(/^\/api\/v1\/organizations\/([^/]+)\/members(?:\/([^/]+)\/branches)?$/);
-            if (!organizationRoute && !moduleRoute && !memberRoute && ![`${api}/session`, `${api}/organizations`, `${api}/invitations/accept`].includes(path)) {
+            const operationsRoute = path.match(/^\/api\/v1\/organizations\/([^/]+)\/(inventory|pos)\/([^/]+)(?:\/([^/]+)(?:\/([^/]+))?)?$/);
+            if (!organizationRoute && !moduleRoute && !memberRoute && !operationsRoute && ![`${api}/session`, `${api}/organizations`, `${api}/invitations/accept`].includes(path)) {
                 throw new DataError(404, 'This endpoint was not found.');
             }
 
@@ -127,6 +128,14 @@ export function createApp({ auth, db, appOrigin }: {
                 const token = textField(await readBody(request), 'token', 43);
                 if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw new DataError(400, 'Enter a valid invitation token.');
                 result = await db.acceptInvitation(actor, token);
+            } else if (operationsRoute) {
+                const [, rawOrg, area, resource, rawRecord, action] = operationsRoute;
+                const record = rawRecord ? uuid(rawRecord, 'record') : undefined;
+                const body = request.method === 'POST' ? await readBody(request) : undefined;
+                result = await db.operations(actor, uuid(rawOrg, 'organization'), {
+                    area, resource, record, action, branch: url.searchParams.get('branch'),
+                }, body);
+                if (body && !action) status = 201;
             } else if (memberRoute) {
                 const [, rawOrg, rawMember] = memberRoute;
                 const org = uuid(rawOrg, 'organization');

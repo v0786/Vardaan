@@ -3,6 +3,7 @@ import type { Pool, PoolClient, QueryResultRow } from 'pg';
 import type { AuthIdentity } from './auth.ts';
 import { DataError } from './data-error.ts';
 import { createModules } from './modules.ts';
+import { createOperations } from './operations.ts';
 
 type Organization = { id: string; name: string };
 type Branch = { id: string; name: string; code: string };
@@ -57,6 +58,7 @@ export function createDatabase(pool: Pool) {
 
     return {
         modules: createModules(useDatabase),
+        operations: createOperations(useDatabase),
         members: (actor: AuthIdentity, org: string) => useDatabase(actor, org, async (client) => ({
             items: (await client.query('SELECT id, email, role, branch_ids AS "branchIds" FROM vardaan.organization_members()')).rows,
         })),

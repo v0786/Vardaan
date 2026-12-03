@@ -31,3 +31,13 @@ The workspace supports contacts, leads, lead-to-customer conversion, follow-ups,
 Native PostgreSQL 17.12 passed isolated authorization fixtures, atomic lead conversion, leave decisions, and logical restore. The API integration passed onboarding, denied access, branch assignment and revocation, conversion replay, follow-ups, export authorization and leave validation. Chromium smoke tests at 390px verified the browser workflows with synthetic API responses.
 
 The Phase 05 migrations passed native tests. Supabase migration submissions lost their tool sessions and hosted migration readback showed only Phases 03 and 04. Phase 05 hosting is pending.
+
+### Hosted database follow-up
+
+Hosted migration history confirmed HR and branch management applied. The CRM migration is still absent on hosted development and the source changes passed native verification. Use the committed versioned migration to reconcile hosted development when the migration connector is available.
+
+## Phase 06 inventory and POS
+
+Inventory supports catalog and pricing, suppliers, purchase orders and atomic receipts, branch balances, adjustment replay protection and movement history. POS supports carts, manual tender recording, invoices and printable credit notes. The database posts sale, stock, tender, ledger and invoice in one transaction, with server-side prices and idempotency. Returns are full compensating transactions restricted to owners and assigned managers. Invoice numbering is an internal identifier with no statutory compliance claim.
+
+Native PostgreSQL 17.12 passed purchase receipt replay, concurrent exact-once sale replay, stock contention, unique invoice numbers, one full return, accounting and stock reversal, tenant authorization, and backup/restore checks. Mobile Chromium passed the browser smoke with synthetic API responses. The inventory and POS migrations were verified locally.

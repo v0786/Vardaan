@@ -190,3 +190,30 @@ input, select {
 @media (max-width: 990px) {
   .module-layout { grid-template-columns: minmax(0, 1fr); }
 }
+
+.stock-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 14px;
+}
+.stock-branch-picker { width: min(100%, 235px); }
+.stock-lines fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.stock-lines legend { padding: 0 5px; color: var(--muted); font-weight: 660; }
+
+@media print {
+  body { background: white; }
+  .app-layout { display: block; }
+  .app-layout .sidebar, .app-layout .account-bar, .workspace-content > :not(.print-invoice),
+  .print-invoice .invoice-controls { display: none; }
+  .workspace-content { display: block; padding: 0; }
+  .print-invoice { border: 0; }
+  .print-invoice .module-table-wrap { overflow: visible; }
+}

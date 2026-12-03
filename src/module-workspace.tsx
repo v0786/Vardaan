@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import { api } from './api.ts';
+import { api, runMutation } from './api.ts';
 import type { Branch, Organization } from './api.ts';
 
 type Page<T> = { items: T[]; nextCursor: string | null };
@@ -75,13 +75,14 @@ export function RelatedSelect<T extends ListItem>({
 }
 
 export function ModuleCreate({
-  title, path, buildBody, onSaved, children,
+  title, path, buildBody, onSaved, children, idempotent,
 }: {
   title: string;
   path: string;
   buildBody: (data: FormData) => object;
   onSaved: () => void;
   children: ReactNode;
+  idempotent?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ error: boolean; text: string }>();
@@ -92,7 +93,7 @@ export function ModuleCreate({
     setFeedback(undefined);
     setBusy(true);
     try {
-      await api(path, { body: buildBody(data) });
+      await runMutation(path, buildBody(data), idempotent);
       form.reset();
       setFeedback({ error: false, text: 'Saved.' });
       onSaved();
@@ -114,17 +115,19 @@ export function ModuleCreate({
 }
 
 export function RowAction({
-  label, path, body = {}, onSaved,
+  label, path, body = {}, onSaved, idempotent, confirmation,
 }: {
-  label: string; path: string; body?: object; onSaved: () => void;
+  label: string; path: string; body?: object; onSaved: () => void; idempotent?: boolean; confirmation?: string;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [pendingConfirmation, setPendingConfirmation] = useState(false);
   async function run() {
     setError('');
     setBusy(true);
     try {
-      await api(path, { body });
+      await runMutation(path, body, idempotent);
+      setPendingConfirmation(false);
       onSaved();
     } catch (failure) {
       setError(errorMessage(failure));
@@ -133,7 +136,12 @@ export function RowAction({
     }
   }
   return <span className="row-action"><button type="button" className="secondary" disabled={busy}
-    onClick={() => void run()}>{busy ? 'Saving…' : label}</button>
+    onClick={() => {
+      if (confirmation && !pendingConfirmation) setPendingConfirmation(true);
+      else void run();
+    }}>{busy ? 'Saving…' : pendingConfirmation ? confirmation : label}</button>
+    {pendingConfirmation && !busy && <button type="button" className="text-button"
+      onClick={() => { setPendingConfirmation(false); setError(''); }}>Cancel</button>}
     {error && <small role="alert" className="feedback error">{error}</small>}
   </span>;
 }

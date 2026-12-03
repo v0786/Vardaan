@@ -9,7 +9,7 @@ import { createDatabase } from '../server/database.ts';
 
 const origin = 'http://localhost:5173';
 
-test('onboarding, branch authorization, CRM conversion and HR approval across isolated sessions', async (t) => {
+test('onboarding, CRM, HR, purchasing and concurrent POS workflows across isolated sessions', async (t) => {
     const accounts = new Map();
     const provider = createServer(async (request, response) => {
         const path = new URL(request.url, 'http://localhost');
@@ -59,6 +59,10 @@ test('onboarding, branch authorization, CRM conversion and HR approval across is
             }
             const data = response.headers.get('content-type')?.startsWith('text/csv')
                 ? await response.text() : await response.json();
+            if (Array.isArray(expected)) {
+                assert.ok(expected.includes(response.status), JSON.stringify(data));
+                return { status: response.status, data };
+            }
             assert.equal(response.status, expected, JSON.stringify(data));
             return data;
         };
@@ -135,6 +139,51 @@ test('onboarding, branch authorization, CRM conversion and HR approval across is
     await owner(`${hr}/leave/${leaveId}/decision`, 'POST', { decision: 'approved' });
     await owner(`${hr}/leave/${leaveId}/decision`, 'POST', { decision: 'rejected' }, 409);
     assert.equal((await owner(`${hr}/leave`)).items[0].status, 'approved');
+    const inventory = `/organizations/${id}/inventory`;
+    const pos = `/organizations/${id}/pos`;
+    await staff(`${inventory}/catalog?branch=${branchId}`, 'GET', undefined, 403);
+    const { id: variantId } = await owner(`${inventory}/catalog`, 'POST', {
+        name: 'Rice', sku: 'TEST-RICE', unit: 'kg', currency: 'INR', unitPriceMinor: '8000', unitCostMinor: '5000',
+    }, 201);
+    const { id: supplierId } = await owner(`${inventory}/suppliers`, 'POST', { name: 'Synthetic supplier' }, 201);
+    const { id: orderId } = await owner(`${inventory}/orders`, 'POST', {
+        branchId, supplierId, number: 'PO-TEST01', currency: 'INR',
+        items: [{ variantId, quantity: '1.5', unitCostMinor: '5000' }],
+    }, 201);
+    await owner(`${inventory}/orders/${orderId}/receive`, 'POST', {});
+    await owner(`${inventory}/orders/${orderId}/receive`, 'POST', {});
+    async function onHand() {
+        const catalog = await owner(`${inventory}/catalog?branch=${branchId}`);
+        return Number(catalog.items.find((item) => item.id === variantId)?.onHand);
+    }
+    assert.equal(await onHand(), 1.5);
+    await owner(`${inventory}/adjust`, 'POST', { branchId, variantId, delta: '0.5', requestKey: 'adjust-once' }, 201);
+    assert.equal(await onHand(), 2);
+    const sale = { branchId, requestKey: 'sale-once', method: 'cash', items: [{ variantId, quantity: '1' }] };
+    const duplicateCalls = await Promise.all([
+        owner(`${pos}/sales`, 'POST', sale, 201),
+        owner(`${pos}/sales`, 'POST', sale, 201),
+    ]);
+    assert.equal(duplicateCalls[0].id, duplicateCalls[1].id);
+    assert.equal(await onHand(), 1);
+    const saleDetails = await owner(`${pos}/sales/${duplicateCalls[0].id}`);
+    assert.ok(saleDetails.number);
+    assert.equal(saleDetails.totalMinor, '8000');
+    await owner(`${pos}/sales`, 'POST', { ...sale, method: 'card' }, 409);
+    const competingSales = await Promise.all([
+        owner(`${pos}/sales`, 'POST', { ...sale, requestKey: 'compete-1' }, [201, 400, 409]),
+        owner(`${pos}/sales`, 'POST', { ...sale, requestKey: 'compete-2' }, [201, 400, 409]),
+    ]);
+    assert.equal(competingSales.filter(({ status }) => status === 201).length, 1);
+    assert.equal(await onHand(), 0);
+    const listed = await owner(`${pos}/sales?branch=${branchId}`);
+    assert.equal(listed.items.length, 2);
+    assert.equal(new Set(listed.items.map(({ number }) => number)).size, 2);
+    const returnRoute = `${pos}/sales/${duplicateCalls[0].id}/return`;
+    const credit = await owner(returnRoute, 'POST', { requestKey: 'return-once' });
+    assert.equal((await owner(returnRoute, 'POST', { requestKey: 'return-once' })).id, credit.id);
+    assert.equal(await onHand(), 1);
+    assert.equal((await owner(`${pos}/sales/${credit.id}`)).reversesSaleId, duplicateCalls[0].id);
     await owner('/auth/signout', 'POST', {});
     await owner('/session', 'GET', undefined, 401);
 });

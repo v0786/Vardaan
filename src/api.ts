@@ -32,3 +32,25 @@ export async function api<T>(
   }
   return data;
 }
+
+const pendingRequestKeys = new Map<string, string>();
+
+export async function runMutation<T>(path: string, body: object, idempotent = false): Promise<T> {
+  if (!idempotent) return api<T>(path, { body });
+  const fingerprint = `vardaan-pending:${path}:${JSON.stringify(body)}`;
+  let storage: Storage | undefined;
+  let key = pendingRequestKeys.get(fingerprint);
+  try {
+    storage = window.sessionStorage;
+    key ??= storage.getItem(fingerprint) ?? undefined;
+  } catch {
+    // The in-memory map still supports retries when browser storage is limited.
+  }
+  key ??= crypto.randomUUID();
+  pendingRequestKeys.set(fingerprint, key);
+  try { storage?.setItem(fingerprint, key); } catch { /* use the in-memory key */ }
+  const result = await api<T>(path, { body: { ...body, requestKey: key } });
+  pendingRequestKeys.delete(fingerprint);
+  try { storage?.removeItem(fingerprint); } catch { /* request already succeeded */ }
+  return result;
+}

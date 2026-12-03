@@ -6,10 +6,13 @@ import type { Organization, OrganizationSummary, Session } from './api.ts';
 import { products } from './catalog.mjs';
 import { CrmWorkspace } from './crm.tsx';
 import { HrWorkspace } from './hr.tsx';
+import { InventoryWorkspace } from './inventory.tsx';
+import { PosWorkspace } from './pos.tsx';
+import { stockAvailable } from './stock-workspace.tsx';
 import { moduleAvailable, RowAction } from './module-workspace.tsx';
 import './style.css';
 
-type Panel = 'overview' | 'branches' | 'team' | 'modules' | 'crm' | 'hr';
+type Panel = 'overview' | 'branches' | 'team' | 'modules' | 'crm' | 'hr' | 'inventory' | 'pos';
 
 const navigation: { id: Panel; label: string; icon: string }[] = [
   { id: 'overview', label: 'Overview', icon: '◫' },
@@ -17,15 +20,21 @@ const navigation: { id: Panel; label: string; icon: string }[] = [
   { id: 'team', label: 'Team', icon: '◎' },
   { id: 'crm', label: 'CRM', icon: '◇' },
   { id: 'hr', label: 'HR', icon: '◉' },
+  { id: 'inventory', label: 'Inventory', icon: '▤' },
+  { id: 'pos', label: 'Point of sale', icon: '▧' },
   { id: 'modules', label: 'Modules', icon: '▦' },
 ];
 
 function visiblePanel(organization: Organization | undefined, panel: Panel) {
-  return panel !== 'crm' && panel !== 'hr' || !!organization && moduleAvailable(organization, panel);
+  if (panel === 'crm' || panel === 'hr') return !!organization && moduleAvailable(organization, panel);
+  if (panel === 'inventory' || panel === 'pos') return !!organization && stockAvailable(organization, panel);
+  return true;
 }
 
 function productAvailable(organization: Organization, product: string) {
-  if (product === 'crm' || product === 'hr') return moduleAvailable(organization, product);
+  if (product === 'crm' || product === 'hr' || product === 'inventory' || product === 'pos') {
+    return visiblePanel(organization, product);
+  }
   return product === 'os' || organization.entitlements.includes(product);
 }
 
@@ -288,11 +297,11 @@ function Team({ organization }: { organization: Organization }) {
 function Modules({ organization, onNavigate }: { organization: Organization; onNavigate: (panel: Panel) => void }) {
   return <section className="module-grid" aria-label="Workspace modules">{products.map((product) => {
     const enabled = productAvailable(organization, product.id);
-    const panel = product.id === 'crm' || product.id === 'hr' ? product.id : undefined;
+    const panel = product.id === 'crm' || product.id === 'hr' || product.id === 'inventory' || product.id === 'pos' ? product.id : undefined;
     return <article className="card module-card" key={product.id}>
       <span className={enabled ? 'tag enabled' : 'tag'}>{enabled ? 'Included' : 'No access'}</span>
       <h2>{product.name}</h2><p className="muted">{product.description}</p>
-      {enabled && panel && <button type="button" className="secondary module-open" onClick={() => onNavigate(panel)}>Open {panel.toUpperCase()}</button>}
+      {enabled && panel && <button type="button" className="secondary module-open" onClick={() => onNavigate(panel)}>Open {navigation.find(({ id }) => id === panel)?.label}</button>}
     </article>;
   })}</section>;
 }
@@ -355,6 +364,8 @@ function WorkspaceDetails({
     {panel === 'modules' && <Modules organization={organization} onNavigate={onNavigate} />}
     {panel === 'crm' && visiblePanel(organization, panel) && <CrmWorkspace organization={organization} />}
     {panel === 'hr' && visiblePanel(organization, panel) && <HrWorkspace organization={organization} />}
+    {panel === 'inventory' && visiblePanel(organization, panel) && <InventoryWorkspace organization={organization} />}
+    {panel === 'pos' && visiblePanel(organization, panel) && <PosWorkspace organization={organization} />}
   </>;
 }
 
