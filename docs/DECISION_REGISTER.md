@@ -10,3 +10,12 @@
 | Merchant settlement model, KYC, fees and international eligibility | Open | Provider and owner approval before live merchant payments. |
 
 [Build phases](BUILD_PHASES.md) governs execution order. [Roadmap](ROADMAP.md) describes proposed product milestones.
+
+## Phase 01 design decisions
+
+| Decision | Status | Evidence or next gate |
+|---|---|---|
+| Standard PostgreSQL with private schema, tenant-composite keys and default-deny RLS | Phase 01 design reviewed | [Design](DATABASE.md). Phase 03 implements approved runtime access after Phase 02. |
+| Minor-unit amounts, exact stock quantities and explicit branch business dates | Phase 01 design reviewed | Final tax, FX and reporting policy remain open. |
+| Separate SaaS billing and merchant account namespaces and records | Phase 01 design reviewed | Sandbox verification and settlement decisions remain gated. |
+| Proposed retention windows | Pending approval | Validate with legal/privacy and Cashfree requirements before adopting purge jobs. |
