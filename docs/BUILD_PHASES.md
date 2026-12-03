@@ -17,4 +17,4 @@ Confirmed: Supabase PostgreSQL interim, Cashfree, modular Vardaan suite. Fronten
 - [Phase 12: Enterprise and mobile](prompts/PHASE_12.md)
 - [Phase 13: Launch and operations](prompts/PHASE_13.md)
 
-Run sequentially. Phase 00 starts now only when requested. No phase has been executed by creating these prompts.
+Run sequentially. Track execution evidence in [Implementation status](IMPLEMENTATION_STATUS.md).
