@@ -19,3 +19,7 @@
 | Minor-unit amounts, exact stock quantities and explicit branch business dates | Phase 01 design reviewed | Final tax, FX and reporting policy remain open. |
 | Separate SaaS billing and merchant account namespaces and records | Phase 01 design reviewed | Sandbox verification and settlement decisions remain gated. |
 | Proposed retention windows | Pending approval | Validate with legal/privacy and Cashfree requirements before adopting purge jobs. |
+
+## Phase 02 proposal
+
+React/Vite with TypeScript, a same-origin Node.js modular API, Supabase Auth and PostgreSQL, Vercel pilot hosting, and responsive web before selecting a native mobile stack. Owner approval pending. See the [technology and API boundary proposal](PHASE_02_STACK_PROPOSAL.md).
