@@ -5,6 +5,7 @@ import { getResource, makeCsv, makeCsvTable, uuid } from './modules.ts';
 import { ledgerColumns } from './finance.ts';
 import { createBillingActions, createBillingWebhook } from './billing.ts';
 import { CashfreeError } from './cashfree.ts';
+import { readRequestBytes } from './request-body.ts';
 import type { AppDatabase } from './database.ts';
 
 const api = '/api/v1';
@@ -33,8 +34,7 @@ async function readBody(request: Request): Promise<Record<string, unknown>> {
     if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') {
         throw new DataError(415, 'Send a JSON request.');
     }
-    const body = await request.text();
-    if (Buffer.byteLength(body) > maxBody) throw new DataError(413, 'Request is too large.');
+    const body = (await readRequestBytes(request, maxBody)).toString('utf8');
     try {
         const value: unknown = JSON.parse(body);
         if (!value || Array.isArray(value) || typeof value !== 'object') throw new Error('Expected object');

@@ -30,26 +30,29 @@ The workspace supports contacts, leads, lead-to-customer conversion, follow-ups,
 
 Native PostgreSQL 17.12 passed isolated authorization fixtures, atomic lead conversion, leave decisions, and logical restore. The API integration passed onboarding, denied access, branch assignment and revocation, conversion replay, follow-ups, export authorization and leave validation. Chromium smoke tests at 390px verified the browser workflows with synthetic API responses.
 
-The Phase 05 migrations passed native tests. Supabase migration submissions lost their tool sessions and hosted migration readback showed only Phases 03 and 04. Phase 05 hosting is pending.
-
-### Hosted database follow-up
-
-Hosted migration history confirmed HR and branch management applied. The CRM migration is still absent on hosted development and the source changes passed native verification. Use the committed versioned migration to reconcile hosted development when the migration connector is available.
+The Phase 05 CRM, HR and branch assignment migrations are applied and verified in hosted development. The reconciliation evidence is recorded below.
 
 ## Phase 06 inventory and POS
 
 Inventory supports catalog and pricing, suppliers, purchase orders and atomic receipts, branch balances, adjustment replay protection and movement history. POS supports carts, manual tender recording, invoices and printable credit notes. The database posts sale, stock, tender, ledger and invoice in one transaction, with server-side prices and idempotency. Returns are full compensating transactions restricted to owners and assigned managers. Invoice numbering is an internal identifier with no statutory compliance claim.
 
-Native PostgreSQL 17.12 passed purchase receipt replay, concurrent exact-once sale replay, stock contention, unique invoice numbers, one full return, accounting and stock reversal, tenant authorization, and backup/restore checks. Mobile Chromium passed the browser smoke with synthetic API responses. The inventory and POS migrations were verified locally.
+Native PostgreSQL 17.12 passed purchase receipt replay, concurrent exact-once sale replay, stock contention, unique invoice numbers, one full return, accounting and stock reversal, tenant authorization, and backup/restore checks. Mobile Chromium passed the browser smoke with synthetic API responses. The inventory and POS migrations passed both local and hosted database checks.
 
 ## Phase 07 finance and insights
 
 The workspace supports audited expense and other-income entries, a signed cash ledger, branch/date filters, ledger CSV, and revenue, COGS, margin, and cash summaries. Owners and assigned managers or accountants have access. Reports use inclusive branch business dates and an explicit currency. Reversals reduce revenue and COGS. Missing item costs keep margin unavailable, and a period without linked customer sales displays that absence. Current POS does not yet capture customer links.
 
-Native PostgreSQL and the API integration reconciled net sales, returns, costs, expenses, income and cash to synthetic postings. They also checked finance authorization, idempotency, currency, date boundaries, unknown costs and audit events. The mobile Chromium smoke passed report navigation, an exact minor-unit expense, unavailable metrics and CSV download with synthetic API responses. The finance migrations were verified locally.
+Native PostgreSQL and the API integration reconciled net sales, returns, costs, expenses, income and cash to synthetic postings. They also checked finance authorization, idempotency, currency, date boundaries, unknown costs and audit events. The mobile Chromium smoke passed report navigation, an exact minor-unit expense, unavailable metrics and CSV download with synthetic API responses. The finance and insight migrations passed both local and hosted database checks.
 
 ## Phase 08 Cashfree sandbox implementation
 
 The owner billing portal, sandbox API adapter, signed webhook handler and billing migration are implemented and verified with synthetic responses. Native PostgreSQL verified membership and owner scope, mandate versus payment separation, exact amount matching, replay, failed and late charges, cancellation, partial and full refunds, and backup/restore. The browser smoke verified sandbox checkout state and owner controls using synthetic API and SDK responses.
 
 The real Cashfree sandbox gate remains open. The owner requested synthetic testing for now. The code ships with the sandbox switch disabled and no priced sandbox offers. Real provider checks require sandbox credentials and an authorized HTTPS webhook target. Hosted migration coverage is recorded above. No merchant onboarding, production deployment or live payments were performed. [Sandbox setup and verification plan](CASHFREE_SANDBOX.md)
+
+
+## Development integration follow-up — 2026-12-04
+
+All 11 migrations are applied to Supabase project `vardaan-dev`. Checked-in versions match the hosted history. Hosted SQL verified authorization, onboarding, CRM, HR, inventory, POS, insights, and billing. Readback found 60 application tables, zero organization fixtures, zero sandbox offers, and no `vardaan` schema access for the browser API roles. Advisors reported INFO findings only. The 21 tables with no policies remain private and unavailable to runtime. The six FK index observations and 47 unused-index observations remain tracked for workload review.
+
+The Vite build has a same-origin Node.js API function for Vercel and retains the local API entry point. Local requests verified session and origin checks, request-size limits and the disabled billing webhook. This workspace could not connect to hosted PostgreSQL directly or through the Mumbai pooler. Managed SQL checks ran through the Supabase connector. A deployed UI-to-hosted-PostgreSQL smoke test and real Cashfree tests are pending.

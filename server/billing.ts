@@ -3,6 +3,7 @@ import type { AuthIdentity } from './auth.ts';
 import { createCashfree, verifyCashfreeWebhook } from './cashfree.ts';
 import { DataError } from './data-error.ts';
 import { uuid } from './modules.ts';
+import { readRequestBytes } from './request-body.ts';
 
 type Run = <T>(actor: AuthIdentity, organizationId: string, query: (client: PoolClient) => Promise<T>) => Promise<T>;
 
@@ -139,8 +140,8 @@ async function asWorker<T>(pool: Pool, work: (client: PoolClient) => Promise<T>)
 export function createBillingWebhook(settings: BillingSettings | undefined) {
     return async (request: Request) => {
         if (!settings) throw new DataError(503, 'Cashfree sandbox billing is not configured.');
-        const raw = Buffer.from(await request.arrayBuffer());
-        if (raw.byteLength === 0 || raw.byteLength > 65536) throw new DataError(400, 'Invalid webhook body size.');
+        const raw = await readRequestBytes(request, 65536);
+        if (raw.byteLength === 0) throw new DataError(400, 'Invalid webhook body size.');
         const event = verifyCashfreeWebhook(raw, request.headers, settings.webhookSecret);
         const { provider, workerPool } = settings;
         let subscriptionId = event.subscriptionId;

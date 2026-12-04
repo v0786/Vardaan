@@ -13,3 +13,7 @@ Run `npm run dev:api` and `npm run dev` in separate terminals. The browser uses 
 Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run build`. With native PostgreSQL binaries on PATH, run `scripts/verify-database-restore.sh --app` to provision an ephemeral database over a private Unix socket, verify tenant isolation, exercise the signup-to-workspace API with a synthetic Auth provider, and rehearse a native restore.
 
 See the [implementation status](docs/IMPLEMENTATION_STATUS.md) for evidence and remaining phases. Use synthetic data in the development environment.
+
+## Development HTTPS deployment
+
+The Vercel configuration builds the Vite bundle and routes `/api/*` to the Node.js function. For an authorized test deployment, set `APP_ORIGIN` to its exact HTTPS origin and allow that origin in Supabase Auth. Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and a server-only `DATABASE_URL` configured for the development project. Use a dedicated Postgres login that can assume `vardaan_runtime` and verify the connection via the pooler address shown in the Supabase dashboard. Keep `CASHFREE_SANDBOX_ENABLED=false` for app-only verification.
