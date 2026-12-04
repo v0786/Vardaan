@@ -1,16 +1,64 @@
-import React,{useState} from 'react';
-import {createRoot} from 'react-dom/client';
-import {products} from './catalog.mjs';
+import React, { useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { products } from './catalog.mjs';
+import Overview from './Overview.jsx';
 import './style.css';
-function App(){
- const [active,setActive]=useState('os');
- const [records,setRecords]=useState({});
- const [name,setName]=useState('');
- const product=products.find(p=>p.id===active);
- const rows=records[active]||[];
- const editable=['crm','hr','inventory','projects'].includes(active);
- function add(e){e.preventDefault();if(!name.trim()||!editable)return;setRecords(old=>({...old,[active]:[...(old[active]||[]),{id:crypto.randomUUID(),name:name.trim()}]}));setName('');}
- return <div className="shell"><aside><h1>VARDAAN</h1><p>Manage. Grow. Prosper.</p><nav aria-label="Products">{products.map(p=><button key={p.id} aria-current={active===p.id?'page':undefined} onClick={()=>{setActive(p.id);setName('')}}>{p.name}</button>)}</nav></aside><main><header><span className="tag">LOCAL DEMO • NOT CONNECTED</span><h2>{product.name}</h2><p>{product.description}</p></header><section className="grid">{product.features.map(f=><article key={f}><h3>{f}</h3><p>Planned capability</p></article>)}</section>{editable&&<section><h3>Temporary demo records</h3><form onSubmit={add}><label htmlFor="record">Record name</label><input id="record" value={name} onChange={e=>setName(e.target.value)} maxLength={100} required/><button>Add demo record</button></form><ul>{rows.map(row=><li key={row.id}>{row.name}</li>)}</ul></section>}{active==='pay'&&<p>Cashfree checkout is disabled until secure server integration is implemented.</p>}<footer>Prototype only. Records reset on reload. Do not enter personal or financial information.</footer></main></div>;
-}
-createRoot(document.getElementById('root')).render(<App/>);
 
+const editableModules = ['crm', 'hr', 'inventory', 'projects'];
+
+function App() {
+  const [active, setActive] = useState('os');
+  const [records, setRecords] = useState({});
+  const [name, setName] = useState('');
+  const [collapsed, setCollapsed] = useState(false);
+  const product = products.find((item) => item.id === active);
+  const editable = editableModules.includes(active);
+
+  function add(event) {
+    event.preventDefault();
+    const trimmedName = name.trim();
+    if (!trimmedName || !editable) return;
+    const record = { id: crypto.randomUUID(), name: trimmedName };
+    setRecords((old) => ({ ...old, [active]: [...(old[active] ?? []), record] }));
+    setName('');
+  }
+
+  return <div className="shell" data-collapsed={collapsed}>
+    <aside>
+      <div className="brand"><span className="brand-mark" aria-hidden="true">V</span><h1>Vardaan</h1></div>
+      <button className="nav-toggle" type="button" aria-controls="products" aria-expanded={!collapsed}
+        onClick={() => setCollapsed(!collapsed)}>{collapsed ? 'Show modules' : 'Hide modules'}</button>
+      <nav id="products" aria-label="Products" hidden={collapsed}>
+        {products.map((item) => <button key={item.id}
+          aria-current={active === item.id ? 'page' : undefined}
+          onClick={() => { setActive(item.id); setName(''); }}>
+          {item.id === 'os' ? 'Overview' : item.name.replace('Vardaan ', '')}
+        </button>)}
+      </nav>
+    </aside>
+    <main>
+      {active === 'os' ? <Overview /> : <>
+        <header className="page-heading"><div><span className="tag">Demo module</span>
+          <h2>{product.name}</h2><p>{product.description}</p></div></header>
+        <section className="grid" aria-label="Planned capabilities">
+          {product.features.map((feature) => <article className="panel" key={feature}>
+            <h3>{feature}</h3><p>Planned capability</p>
+          </article>)}
+        </section>
+        {editable && <section className="panel">
+          <h3>Temporary demo records</h3>
+          <form onSubmit={add}>
+            <label htmlFor="record">Record name</label>
+            <input id="record" value={name} onChange={(event) => setName(event.target.value)} maxLength={100} required />
+            <button>Add demo record</button>
+          </form>
+          <ul>{(records[active] ?? []).map((record) => <li key={record.id}>{record.name}</li>)}</ul>
+        </section>}
+        {active === 'pay' && <p>Cashfree checkout is disabled until secure server integration is implemented.</p>}
+        <footer>Demo records reset on reload. Use sample information only.</footer>
+      </>}
+    </main>
+  </div>;
+}
+
+createRoot(document.getElementById('root')).render(<App />);
