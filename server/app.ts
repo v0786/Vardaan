@@ -231,7 +231,7 @@ export function createApp({ auth, db, appOrigin, billing }: {
                 if (error.status === 401) return sessionCookies(response);
                 return refreshed ? sessionCookies(response, refreshed) : response;
             }
-            console.error('Vardaan API request failed', error instanceof Error ? error.name : typeof error);
+            console.error('Vardaan API request failed', { name: error instanceof Error ? error.name : typeof error, code: typeof error === 'object' && error && 'code' in error ? String(error.code).replace(/[^A-Za-z0-9_]/g, '').slice(0, 64) : 'unknown' });
             return json({ error: { message: 'Something went wrong. Please try again.' } }, 500);
         }
     };
