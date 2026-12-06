@@ -25,5 +25,4 @@ Authorized user opens module, selects organization and permitted branch, views r
 - Module-specific workflows require integration and end-to-end tests before launch.
 
 ## Status
-Navigation shell only; no production functionality. 
-
+Operational POS code is available for staging setup and workflow testing. Retail, restaurant, and wholesale workflows share branch stock, tenders, printable sales documents, and till sessions. Inventory in the POS includes purchase orders, goods receipts, and returns to vendors. See the root README for setup.

@@ -7,13 +7,17 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "pos:api": "node --env-file-if-exists=.env server/api.mjs",
+    "pos:setup": "node --env-file-if-exists=.env server/setup.mjs"
   },
   "dependencies": {
+    "pg": "^8.23.1",
     "react": "19.1.1",
     "react-dom": "19.1.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "vite": "6.4.1"
   }
 }
