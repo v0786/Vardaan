@@ -4,9 +4,10 @@ import { products } from './catalog.mjs';
 import { CrmApp } from './crm/CrmApp.jsx';
 import { generateId } from './crm/crmData.mjs';
 import { HrApp } from './hr/HrApp.jsx';
+import { InventoryApp } from './inventory/InventoryApp.jsx';
 import './style.css';
 
-const editableProducts = new Set(['inventory', 'projects']);
+const editableProducts = new Set(['projects']);
 
 function App() {
   const [active, setActive] = useState('crm');
@@ -65,10 +66,10 @@ function App() {
         <p className="sidebar-note">A workspace for your business</p>
       </aside>
 
-      <main className={product.id === 'crm' || product.id === 'hr' ? 'crm-main' : undefined}>
+      <main className={product.id === 'crm' || product.id === 'hr' || product.id === 'inventory' ? 'crm-main' : undefined}>
         <header className="page-header">
           <span className="tag">
-            {product.id === 'crm' || product.id === 'hr' ? (
+            {product.id === 'crm' || product.id === 'hr' || product.id === 'inventory' ? (
               <>LOCAL WORKSPACE <span aria-hidden="true">·</span> SAVED IN BROWSER</>
             ) : (
               <>LOCAL DEMO <span aria-hidden="true">·</span> NOT CONNECTED</>
@@ -82,6 +83,8 @@ function App() {
           <CrmApp />
         ) : product.id === 'hr' ? (
           <HrApp />
+        ) : product.id === 'inventory' ? (
+          <InventoryApp />
         ) : (
           <section className="grid" aria-label={`${product.name} capabilities`}>
             {product.features.map((feature) => (
