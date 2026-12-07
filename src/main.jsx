@@ -1,69 +1,158 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { products } from './catalog.mjs';
-import { Pos } from './Pos.jsx';
+import { CrmApp } from './crm/CrmApp.jsx';
+import { HrApp } from './hr/HrApp.jsx';
+import { InventoryApp } from './inventory/InventoryApp.jsx';
+import { ProjectsApp } from './projects/ProjectsApp.jsx';
+import { FinanceApp } from './finance/FinanceApp.jsx';
+import { OsApp } from './apps/OsApp.jsx';
+import { PosApp } from './apps/PosApp.jsx';
+import { PayApp } from './apps/PayApp.jsx';
+import { GrowApp } from './apps/GrowApp.jsx';
+import { FlowApp } from './apps/FlowApp.jsx';
+import { InsightApp } from './apps/InsightApp.jsx';
+import { AiStudioApp } from './apps/AiStudioApp.jsx';
+import { EnterpriseApp } from './apps/EnterpriseApp.jsx';
+import { buildHashForRoute, getRouteFromHash } from './router.mjs';
 import './style.css';
+import './crm/crm.css';
+import { LandingPage } from './LandingPage.jsx';
+import { AiSidebar } from './components/AiSidebar.jsx';
+
+const APP_COMPONENTS = {
+  os: OsApp,
+  crm: CrmApp,
+  hr: HrApp,
+  pos: PosApp,
+  inventory: InventoryApp,
+  finance: FinanceApp,
+  grow: GrowApp,
+  projects: ProjectsApp,
+  flow: FlowApp,
+  insight: InsightApp,
+  pay: PayApp,
+  ai: AiStudioApp,
+  enterprise: EnterpriseApp,
+};
 
 function App() {
-  const [active, setActive] = useState('os');
-  const [records, setRecords] = useState({});
-  const [name, setName] = useState('');
-  const product = products.find(p => p.id === active);
-  const rows = records[active] || [];
-  const editable = ['crm', 'hr', 'inventory', 'projects'].includes(active);
-  const isPos = active === 'pos';
+  const [route, setRoute] = useState(() => getRouteFromHash(window.location.hash));
+  const [fullScreen, setFullScreen] = useState(false);
 
-  function add(event) {
-    event.preventDefault();
-    if (!name.trim() || !editable) return;
-    setRecords(old => ({
-      ...old,
-      [active]: [...(old[active] || []), { id: crypto.randomUUID(), name: name.trim() }],
-    }));
-    setName('');
+  const product = products.find((item) => item.id === route.productId) ?? products[0];
+  const ActiveAppComponent = APP_COMPONENTS[product.id] ?? OsApp;
+
+  useEffect(() => {
+    function handleHashChange() {
+      setRoute(getRouteFromHash(window.location.hash));
+    }
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  useEffect(() => {
+    document.title =
+      route.view === 'landing' ? 'Vardaan OS' : `${product.name} — Vardaan OS`;
+  }, [route.view, product.name]);
+
+  function navigateTo(nextView, productId = 'crm') {
+    const nextHash = buildHashForRoute(nextView, productId);
+    if (window.location.hash !== nextHash) {
+      window.location.hash = nextHash;
+    }
+    setRoute({ view: nextView, productId });
   }
 
-  return <div className="shell">
-    <aside>
-      <h1>VARDAAN</h1>
-      <p>Manage. Grow. Prosper.</p>
-      <nav aria-label="Products">
-        {products.map(p => <button key={p.id} aria-current={active === p.id ? 'page' : undefined}
-          onClick={() => {
-            setActive(p.id);
-            setName('');
-          }}>{p.name}</button>)}
-      </nav>
-    </aside>
-    <main>
-      <header>
-        {!isPos && <span className="tag">LOCAL DEMO • NOT CONNECTED</span>}
-        <h2>{product.name}</h2>
-        <p>{product.description}</p>
-      </header>
-      <Pos active={isPos} />
-      {!isPos && <section className="grid">
-        {product.features.map(feature => <article key={feature}>
-          <h3>{feature}</h3>
-          <p>Planned capability</p>
-        </article>)}
-      </section>}
-      {editable && <section>
-        <h3>Temporary demo records</h3>
-        <form onSubmit={add}>
-          <label htmlFor="record">Record name</label>
-          <input id="record" value={name} onChange={event => setName(event.target.value)} maxLength={100} required />
-          <button>Add demo record</button>
-        </form>
-        <ul>{rows.map(row => <li key={row.id}>{row.name}</li>)}</ul>
-      </section>}
-      {active === 'pay' && <p>Cashfree checkout is disabled until secure server integration is implemented.</p>}
-      <footer>{isPos
-        ? 'Internal demo. Completed sales stay in this browser. Use sample data only.'
-        : 'Prototype only. Records in this module reset on reload. Do not enter personal or financial information.'}
-      </footer>
-    </main>
-  </div>;
+  function selectProduct(productId) {
+    navigateTo('workspace', productId);
+  }
+
+  function launchWorkspace(productId = 'crm') {
+    navigateTo('workspace', productId);
+  }
+
+  if (route.view === 'landing') {
+    return <LandingPage onLaunchWorkspace={launchWorkspace} />;
+  }
+
+  return (
+    <div className="ai-shell">
+      {!fullScreen && (
+        <AiSidebar
+          activeId={product.id}
+          onSelectProduct={selectProduct}
+          onBackToOverview={() => navigateTo('landing')}
+        />
+      )}
+
+      <main className="ai-main-content crm-main">
+        <div className="app-page-bar">
+          <div className="app-page-bar-left">
+            {product.id !== 'os' ? (
+              <button
+                type="button"
+                className="app-page-btn"
+                onClick={() => selectProduct('os')}
+              >
+                ← All Apps
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="app-page-btn"
+                onClick={() => navigateTo('landing')}
+              >
+                ← Overview
+              </button>
+            )}
+            <span className="app-route-pill">
+              #/{product.id} · {product.role}
+            </span>
+          </div>
+
+          <div className="app-page-bar-right">
+            {product.id !== 'os' && (
+              <button
+                type="button"
+                className="app-page-btn"
+                onClick={() => navigateTo('landing')}
+              >
+                Overview
+              </button>
+            )}
+            <button
+              type="button"
+              className={`app-page-btn ${fullScreen ? 'app-page-btn--dark' : ''}`}
+              onClick={() => setFullScreen((prev) => !prev)}
+            >
+              {fullScreen ? 'Show Sidebar' : 'Full Screen'}
+            </button>
+          </div>
+        </div>
+
+        <header className="page-header">
+          <span className="tag">
+            LOCAL WORKSPACE <span aria-hidden="true">·</span> SAVED IN BROWSER
+          </span>
+          <h2>{product.name}</h2>
+          <p>{product.description}</p>
+        </header>
+
+        <ActiveAppComponent onSelectProduct={selectProduct} />
+
+        {product.id === 'pay' && (
+          <p className="payment-note">
+            Cashfree checkout is disabled until secure server integration is implemented.
+          </p>
+        )}
+
+        <footer>
+          Prototype only. Records save locally in your browser. Do not enter personal or financial information.
+        </footer>
+      </main>
+    </div>
+  );
 }
 
 createRoot(document.getElementById('root')).render(<App />);
