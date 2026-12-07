@@ -1,16 +1,152 @@
-import React,{useState} from 'react';
-import {createRoot} from 'react-dom/client';
-import {products} from './catalog.mjs';
+import React, { useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { products } from './catalog.mjs';
+import { CrmApp } from './crm/CrmApp.jsx';
 import './style.css';
-function App(){
- const [active,setActive]=useState('os');
- const [records,setRecords]=useState({});
- const [name,setName]=useState('');
- const product=products.find(p=>p.id===active);
- const rows=records[active]||[];
- const editable=['crm','hr','inventory','projects'].includes(active);
- function add(e){e.preventDefault();if(!name.trim()||!editable)return;setRecords(old=>({...old,[active]:[...(old[active]||[]),{id:crypto.randomUUID(),name:name.trim()}]}));setName('');}
- return <div className="shell"><aside><h1>VARDAAN</h1><p>Manage. Grow. Prosper.</p><nav aria-label="Products">{products.map(p=><button key={p.id} aria-current={active===p.id?'page':undefined} onClick={()=>{setActive(p.id);setName('')}}>{p.name}</button>)}</nav></aside><main><header><span className="tag">LOCAL DEMO • NOT CONNECTED</span><h2>{product.name}</h2><p>{product.description}</p></header><section className="grid">{product.features.map(f=><article key={f}><h3>{f}</h3><p>Planned capability</p></article>)}</section>{editable&&<section><h3>Temporary demo records</h3><form onSubmit={add}><label htmlFor="record">Record name</label><input id="record" value={name} onChange={e=>setName(e.target.value)} maxLength={100} required/><button>Add demo record</button></form><ul>{rows.map(row=><li key={row.id}>{row.name}</li>)}</ul></section>}{active==='pay'&&<p>Cashfree checkout is disabled until secure server integration is implemented.</p>}<footer>Prototype only. Records reset on reload. Do not enter personal or financial information.</footer></main></div>;
-}
-createRoot(document.getElementById('root')).render(<App/>);
 
+const editableProducts = new Set(['hr', 'inventory', 'projects']);
+
+function App() {
+  const [active, setActive] = useState('crm');
+  const [records, setRecords] = useState({});
+  const [name, setName] = useState('');
+  const product = products.find((item) => item.id === active) ?? products[0];
+  const rows = records[product.id] ?? [];
+  const editable = editableProducts.has(product.id);
+
+  function addRecord(event) {
+    event.preventDefault();
+    const cleanName = name.trim();
+    if (!cleanName || !editable) return;
+
+    setRecords((current) => ({
+      ...current,
+      [product.id]: [
+        ...(current[product.id] ?? []),
+        { id: crypto.randomUUID(), name: cleanName },
+      ],
+    }));
+    setName('');
+  }
+
+  function removeRecord(recordId) {
+    setRecords((current) => ({
+      ...current,
+      [product.id]: (current[product.id] ?? []).filter((row) => row.id !== recordId),
+    }));
+  }
+
+  function selectProduct(productId) {
+    setActive(productId);
+    setName('');
+  }
+
+  return (
+    <div className="shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <h1>VARDAAN</h1>
+          <p>Manage. Grow. Prosper.</p>
+        </div>
+        <nav aria-label="Products">
+          {products.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-current={product.id === item.id ? 'page' : undefined}
+              onClick={() => selectProduct(item.id)}
+            >
+              {item.name}
+            </button>
+          ))}
+        </nav>
+        <p className="sidebar-note">A workspace for your business</p>
+      </aside>
+
+      <main className={product.id === 'crm' ? 'crm-main' : undefined}>
+        <header className="page-header">
+          <span className="tag">
+            {product.id === 'crm' ? (
+              <>LOCAL WORKSPACE <span aria-hidden="true">·</span> SAVED IN BROWSER</>
+            ) : (
+              <>LOCAL DEMO <span aria-hidden="true">·</span> NOT CONNECTED</>
+            )}
+          </span>
+          <h2>{product.name}</h2>
+          <p>{product.description}</p>
+        </header>
+
+        {product.id === 'crm' ? (
+          <CrmApp />
+        ) : (
+          <section className="grid" aria-label={`${product.name} capabilities`}>
+            {product.features.map((feature) => (
+              <article key={feature}>
+                <span className="feature-mark" aria-hidden="true">✳</span>
+                <h3>{feature}</h3>
+                <p>Planned capability</p>
+              </article>
+            ))}
+          </section>
+        )}
+
+        {editable && (
+          <section className="demo-panel" aria-labelledby="demo-heading">
+            <div className="section-heading">
+              <div>
+                <span className="eyebrow">TRY THE WORKSPACE</span>
+                <h3 id="demo-heading">Temporary demo records</h3>
+              </div>
+              <span className="record-count" aria-label={`${rows.length} records`}>
+                {rows.length} {rows.length === 1 ? 'record' : 'records'}
+              </span>
+            </div>
+
+            <form onSubmit={addRecord}>
+              <label className="visually-hidden" htmlFor="record-name">Record name</label>
+              <input
+                id="record-name"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                maxLength={100}
+                placeholder={`Add a ${product.name.replace('Vardaan ', '').toLowerCase()} name`}
+                required
+              />
+              <button className="primary-button" type="submit">Add record</button>
+            </form>
+
+            {rows.length === 0 ? (
+              <p className="empty-state">Nothing here yet. Add a name above to try this list.</p>
+            ) : (
+              <ul className="record-list" aria-label="Demo records">
+                {rows.map((row) => (
+                  <li key={row.id}>
+                    <span>{row.name}</span>
+                    <button
+                      className="remove-button"
+                      type="button"
+                      aria-label={`Remove ${row.name}`}
+                      onClick={() => removeRecord(row.id)}
+                    >
+                      Remove
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+
+        {product.id === 'pay' && (
+          <p className="payment-note">Cashfree checkout is disabled until secure server integration is implemented.</p>
+        )}
+
+        <footer>
+          Prototype only. Records reset on reload. Do not enter personal or financial information.
+        </footer>
+      </main>
+    </div>
+  );
+}
+
+createRoot(document.getElementById('root')).render(<App />);
