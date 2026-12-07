@@ -7,6 +7,7 @@ import {
   computeInventoryMetrics,
   createInitialInventoryState,
   createInventoryId,
+  exportInventoryCsv,
   filterProducts,
 } from './inventoryData.mjs';
 
@@ -245,6 +246,23 @@ export function InventoryApp() {
         </div>
 
         <div className="crm-toolbar-actions">
+          <button
+            type="button"
+            className="crm-btn crm-btn-ghost"
+            onClick={() => {
+              const csv = exportInventoryCsv(filteredProducts);
+              const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = 'vardaan-inventory.csv';
+              link.click();
+              URL.revokeObjectURL(url);
+              setNotice(`Exported ${filteredProducts.length} products to CSV.`);
+            }}
+          >
+            Export CSV
+          </button>
           <button
             type="button"
             className="crm-btn crm-btn-ghost"

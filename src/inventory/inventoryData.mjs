@@ -158,3 +158,19 @@ export function applyStockDelta(products, productName, type, quantity) {
 export function createInventoryId() {
   return generateId();
 }
+
+function escapeCsvCell(value) {
+  const str = String(value ?? '');
+  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
+export function exportInventoryCsv(products) {
+  const headers = ['SKU', 'Name', 'Category', 'Stock Qty', 'Reorder Level', 'Unit Price'];
+  const rows = (products || []).map((p) =>
+    [p.sku, p.name, p.category, p.stockQty, p.reorderLevel, p.unitPrice]
+      .map(escapeCsvCell)
+      .join(',')
+  );
+  return [headers.join(','), ...rows].join('\n');
+}
