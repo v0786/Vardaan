@@ -5,11 +5,14 @@ import { CrmApp } from './crm/CrmApp.jsx';
 import { HrApp } from './hr/HrApp.jsx';
 import { InventoryApp } from './inventory/InventoryApp.jsx';
 import { ProjectsApp } from './projects/ProjectsApp.jsx';
+import { FinanceApp } from './finance/FinanceApp.jsx';
+import { LandingPage } from './LandingPage.jsx';
 import './style.css';
 
-const workspaceIds = new Set(['crm', 'hr', 'inventory', 'projects']);
+const workspaceIds = new Set(['crm', 'hr', 'inventory', 'projects', 'finance']);
 
 function App() {
+  const [view, setView] = useState('landing');
   const [active, setActive] = useState('crm');
   const product = products.find((item) => item.id === active) ?? products[0];
   const isWorkspace = workspaceIds.has(product.id);
@@ -18,12 +21,37 @@ function App() {
     setActive(productId);
   }
 
+  function launchWorkspace(productId = 'crm') {
+    setActive(productId);
+    setView('workspace');
+  }
+
+  if (view === 'landing') {
+    return <LandingPage onLaunchWorkspace={launchWorkspace} />;
+  }
+
   return (
     <div className="shell">
       <aside className="sidebar">
         <div className="brand">
           <h1>VARDAAN</h1>
           <p>Manage. Grow. Prosper.</p>
+          <button
+            type="button"
+            onClick={() => setView('landing')}
+            style={{
+              marginTop: '0.75rem',
+              background: 'transparent',
+              border: '1px solid currentColor',
+              color: 'inherit',
+              padding: '0.25rem 0.6rem',
+              fontSize: '0.75rem',
+              cursor: 'pointer',
+              borderRadius: '2px',
+            }}
+          >
+            ← Overview
+          </button>
         </div>
         <nav aria-label="Products">
           {products.map((item) => (
@@ -61,6 +89,8 @@ function App() {
           <InventoryApp />
         ) : product.id === 'projects' ? (
           <ProjectsApp />
+        ) : product.id === 'finance' ? (
+          <FinanceApp />
         ) : (
           <section className="grid" aria-label={`${product.name} capabilities`}>
             {product.features.map((feature) => (
