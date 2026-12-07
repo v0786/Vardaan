@@ -204,6 +204,7 @@ function buildAssistantReply(prompt, activeId, onSelectProduct, onBackToOverview
 
 export function AiSidebar({ activeId, onSelectProduct, onBackToOverview }) {
   const [expanded, setExpanded] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState([
@@ -216,18 +217,22 @@ export function AiSidebar({ activeId, onSelectProduct, onBackToOverview }) {
   const inputRef = useRef(null);
   const messagesEndRef = useRef(null);
 
+  const activeProduct = PRODUCT_BY_ID[activeId];
+  const activeLabel = activeProduct ? activeProduct.name : 'Vardaan OS';
+
   useEffect(() => {
     function onKeyDown(event) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'j') {
         event.preventDefault();
         setChatOpen((prev) => !prev);
-      } else if (event.key === 'Escape' && chatOpen) {
-        setChatOpen(false);
+      } else if (event.key === 'Escape') {
+        if (chatOpen) setChatOpen(false);
+        if (mobileMenuOpen) setMobileMenuOpen(false);
       }
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [chatOpen]);
+  }, [chatOpen, mobileMenuOpen]);
 
   useEffect(() => {
     if (chatOpen) {
@@ -239,10 +244,15 @@ export function AiSidebar({ activeId, onSelectProduct, onBackToOverview }) {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, chatOpen]);
 
+  function handleSelect(productId) {
+    onSelectProduct(productId);
+    setMobileMenuOpen(false);
+  }
+
   function submitPrompt(text) {
     const trimmed = text.trim();
     if (!trimmed) return;
-    const reply = buildAssistantReply(trimmed, activeId, onSelectProduct, onBackToOverview);
+    const reply = buildAssistantReply(trimmed, activeId, handleSelect, onBackToOverview);
     setMessages((prev) => [
       ...prev,
       { role: 'user', text: trimmed },
@@ -258,12 +268,62 @@ export function AiSidebar({ activeId, onSelectProduct, onBackToOverview }) {
 
   return (
     <div className="ai-sidebar-wrap">
+      {/* Mobile compact floating top bar */}
+      <div className="ai-mobile-topbar">
+        <button
+          type="button"
+          className="ai-mobile-menu-btn"
+          onClick={() => {
+            setChatOpen(false);
+            setMobileMenuOpen(true);
+          }}
+          aria-label="Open navigation menu"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
+
+        <div className="ai-mobile-brand">
+          <span className="ai-brand-badge ai-brand-badge--sm">V</span>
+          <span className="ai-mobile-title">{activeLabel}</span>
+        </div>
+
+        <button
+          type="button"
+          className="ai-mobile-ask-btn"
+          onClick={() => {
+            setMobileMenuOpen(false);
+            setChatOpen((prev) => !prev);
+          }}
+          aria-label="Ask Vardaan AI"
+        >
+          <span className="ai-orb ai-orb--sm" aria-hidden="true" />
+          <span>AI</span>
+        </button>
+      </div>
+
+      {/* Mobile backdrop for drawer or chat */}
+      {(mobileMenuOpen || chatOpen) && (
+        <div
+          className="ai-backdrop"
+          onClick={() => {
+            setMobileMenuOpen(false);
+            setChatOpen(false);
+          }}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Main Sidebar (Desktop sticky dock / Mobile slide-over drawer) */}
       <aside
-        className={`ai-sidebar ${expanded ? 'ai-sidebar--expanded' : 'ai-sidebar--collapsed'}`}
+        className={`ai-sidebar ${expanded ? 'ai-sidebar--expanded' : 'ai-sidebar--collapsed'} ${mobileMenuOpen ? 'is-mobile-open' : ''}`}
         aria-label="Vardaan navigation"
       >
         <div className="ai-sidebar-header">
-          {expanded ? (
+          {expanded || mobileMenuOpen ? (
             <>
               <div className="ai-brand-row">
                 <div className="ai-brand-badge">V</div>
@@ -274,12 +334,20 @@ export function AiSidebar({ activeId, onSelectProduct, onBackToOverview }) {
               </div>
               <button
                 type="button"
-                className="ai-collapse-btn"
+                className="ai-collapse-btn ai-desktop-only"
                 onClick={() => setExpanded(false)}
                 aria-label="Collapse sidebar"
                 title="Collapse sidebar"
               >
                 ‹
+              </button>
+              <button
+                type="button"
+                className="ai-collapse-btn ai-mobile-only"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Close navigation menu"
+              >
+                ×
               </button>
             </>
           ) : (
@@ -290,6 +358,7 @@ export function AiSidebar({ activeId, onSelectProduct, onBackToOverview }) {
                   className="ai-orb"
                   onClick={() => setChatOpen((prev) => !prev)}
                   aria-label="Ask Vardaan AI"
+                  title="Ask Vardaan AI ⌘J"
                 />
                 <span className="ai-tooltip">Ask Vardaan AI ⌘J</span>
               </div>
@@ -306,11 +375,14 @@ export function AiSidebar({ activeId, onSelectProduct, onBackToOverview }) {
           )}
         </div>
 
-        {expanded && (
+        {(expanded || mobileMenuOpen) && (
           <button
             type="button"
             className="ai-ask-pill"
-            onClick={() => setChatOpen((prev) => !prev)}
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setChatOpen((prev) => !prev);
+            }}
           >
             <span className="ai-orb ai-orb--sm" aria-hidden="true" />
             <span className="ai-ask-pill-text">Ask Vardaan AI...</span>
@@ -321,30 +393,26 @@ export function AiSidebar({ activeId, onSelectProduct, onBackToOverview }) {
         <nav className="ai-nav-scroll" aria-label="Products">
           {NAV_GROUPS.map((group) => (
             <div key={group.label} className="ai-nav-group">
-              {expanded && <div className="ai-nav-group-label">{group.label}</div>}
+              {(expanded || mobileMenuOpen) && (
+                <div className="ai-nav-group-label">{group.label}</div>
+              )}
               {group.items.map((item) => {
                 const isActive = activeId === item.id;
-                const button = (
+                return (
                   <button
                     key={item.id}
                     type="button"
                     className="ai-nav-item"
                     aria-current={isActive ? 'page' : undefined}
-                    onClick={() => onSelectProduct(item.id)}
+                    title={!expanded ? item.label : undefined}
+                    onClick={() => handleSelect(item.id)}
                   >
                     <NavIcon id={item.id} />
-                    {expanded && <span className="ai-nav-label">{item.label}</span>}
+                    {(expanded || mobileMenuOpen) && (
+                      <span className="ai-nav-label">{item.label}</span>
+                    )}
                     {item.badge != null && <span className="ai-badge">{item.badge}</span>}
                   </button>
-                );
-
-                return expanded ? (
-                  button
-                ) : (
-                  <div key={item.id} className="ai-tooltip-wrap">
-                    {button}
-                    <span className="ai-tooltip">{item.label}</span>
-                  </div>
                 );
               })}
             </div>
@@ -352,7 +420,7 @@ export function AiSidebar({ activeId, onSelectProduct, onBackToOverview }) {
         </nav>
 
         <div className="ai-sidebar-footer">
-          {expanded ? (
+          {expanded || mobileMenuOpen ? (
             <>
               <div className="ai-user-row">
                 <div className="ai-avatar">V</div>
@@ -376,6 +444,7 @@ export function AiSidebar({ activeId, onSelectProduct, onBackToOverview }) {
                 className="ai-avatar"
                 onClick={onBackToOverview}
                 aria-label="Back to Overview"
+                title="Back to Overview"
               >
                 V
               </button>
@@ -385,8 +454,12 @@ export function AiSidebar({ activeId, onSelectProduct, onBackToOverview }) {
         </div>
       </aside>
 
+      {/* Floating Companion AI Chat Panel */}
       {chatOpen && (
-        <section className="ai-chat-panel" aria-label="Vardaan AI Assistant">
+        <section
+          className={`ai-chat-panel ${expanded ? 'ai-chat-panel--expanded-offset' : 'ai-chat-panel--collapsed-offset'}`}
+          aria-label="Vardaan AI Assistant"
+        >
           <header className="ai-chat-header">
             <div className="ai-chat-title-wrap">
               <span className="ai-orb ai-orb--sm" aria-hidden="true" />
