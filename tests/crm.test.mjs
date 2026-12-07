@@ -9,6 +9,7 @@ import {
   filterContacts,
   filterDeals,
   importEntitiesFromCsv,
+  sanitizeHttpUrl,
 } from '../src/crm/crmData.mjs';
 
 test('deal stages match required Kanban columns', () => {
@@ -76,4 +77,35 @@ test('CSV import skips rows missing required name or title', () => {
   assert.equal(imported.records[0].title, 'New Deal');
   assert.equal(imported.records[0].value, 12500);
   assert.equal(imported.records[0].stage, 'Negotiation');
+});
+
+test('sanitizeHttpUrl blocks javascript and data URLs and normalizes valid domains', () => {
+  assert.equal(sanitizeHttpUrl('javascript:alert(1)'), '');
+  assert.equal(sanitizeHttpUrl('data:text/html,<script>alert(1)</script>'), '');
+  assert.equal(sanitizeHttpUrl('example.com'), 'https://example.com/');
+  assert.equal(sanitizeHttpUrl('https://northstar.example.com/about'), 'https://northstar.example.com/about');
+});
+
+test('CSV export neutralizes spreadsheet formula prefixes and round-trips cleanly', () => {
+  const contacts = [
+    {
+      id: '1',
+      name: '=CMD("calc")',
+      email: 'test@example.com',
+      phone: '+1 415-555-0142',
+      role: 'Lead',
+      company: '@EvilCorp',
+      status: 'Lead',
+      lastContacted: '2026-12-07',
+    },
+  ];
+  const csv = exportEntitiesToCsv('contacts', contacts);
+  assert.match(csv, /'=CMD/);
+  assert.match(csv, /'\+1 415-555-0142/);
+  assert.match(csv, /'@EvilCorp/);
+
+  const imported = importEntitiesFromCsv('contacts', csv, () => 'id-1');
+  assert.equal(imported.records[0].name, '=CMD("calc")');
+  assert.equal(imported.records[0].phone, '+1 415-555-0142');
+  assert.equal(imported.records[0].company, '@EvilCorp');
 });

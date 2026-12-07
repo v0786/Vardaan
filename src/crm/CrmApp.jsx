@@ -10,7 +10,9 @@ import {
   filterContacts,
   filterDeals,
   formatCurrency,
+  generateId,
   importEntitiesFromCsv,
+  sanitizeHttpUrl,
 } from './crmData.mjs';
 import { loadCrmState, resetCrmState, saveCrmState } from './storage.mjs';
 import { KanbanBoard } from './KanbanBoard.jsx';
@@ -34,6 +36,7 @@ export function CrmApp() {
   const [selectedContactId, setSelectedContactId] = useState(null);
   const [modal, setModal] = useState(null); // { type: 'contact' | 'company' | 'deal', initial?: object }
   const [notice, setNotice] = useState(null);
+  const [undoSnapshot, setUndoSnapshot] = useState(null);
   const fileInputRef = useRef(null);
 
   useEffect(() => {
@@ -42,7 +45,10 @@ export function CrmApp() {
 
   useEffect(() => {
     if (!notice) return undefined;
-    const timer = setTimeout(() => setNotice(null), 5000);
+    const timer = setTimeout(() => {
+      setNotice(null);
+      setUndoSnapshot(null);
+    }, 6000);
     return () => clearTimeout(timer);
   }, [notice]);
 
@@ -112,7 +118,8 @@ export function CrmApp() {
   }
 
   function handleSaveEntity(type, id, form) {
-    const recordId = id || crypto.randomUUID();
+    const recordId = id || generateId();
+    setUndoSnapshot(null);
 
     if (type === 'contact') {
       const nextRecord = {
@@ -138,23 +145,42 @@ export function CrmApp() {
         name: form.name.trim(),
         industry: form.industry.trim() || 'Other',
         size: form.size,
-        website: form.website.trim(),
+        website: sanitizeHttpUrl(form.website),
       };
-      setState((prev) => ({
-        ...prev,
-        companies: id
-          ? prev.companies.map((c) => (c.id === id ? nextRecord : c))
-          : [nextRecord, ...prev.companies],
-      }));
+      setState((prev) => {
+        const existing = id ? prev.companies.find((c) => c.id === id) : null;
+        const oldName = existing?.name;
+        const renamed = Boolean(oldName && oldName !== nextRecord.name);
+        return {
+          ...prev,
+          companies: id
+            ? prev.companies.map((c) => (c.id === id ? nextRecord : c))
+            : [nextRecord, ...prev.companies],
+          contacts: renamed
+            ? prev.contacts.map((c) =>
+                c.company === oldName ? { ...c, company: nextRecord.name } : c
+              )
+            : prev.contacts,
+          deals: renamed
+            ? prev.deals.map((d) =>
+                d.company === oldName ? { ...d, company: nextRecord.name } : d
+              )
+            : prev.deals,
+        };
+      });
       setNotice(id ? `Updated company ${nextRecord.name}.` : `Added company ${nextRecord.name}.`);
     } else if (type === 'deal') {
+      const rawValue = Number(form.value);
+      const rawProb = Number(form.probability);
       const nextRecord = {
         id: recordId,
         title: form.title.trim(),
         company: form.company.trim(),
-        value: Math.max(0, Number(form.value) || 0),
+        value: Number.isFinite(rawValue) && rawValue >= 0 ? rawValue : 0,
         stage: form.stage,
-        probability: Math.min(100, Math.max(0, Number(form.probability) || 0)),
+        probability: Number.isFinite(rawProb)
+          ? Math.round(Math.min(100, Math.max(0, rawProb)))
+          : STAGE_DEFAULT_PROBABILITY[form.stage] ?? 0,
         expectedCloseDate: form.expectedCloseDate,
         owner: form.owner.trim() || 'Unassigned',
       };
@@ -185,6 +211,7 @@ export function CrmApp() {
   }
 
   function handleDeleteContact(contactId) {
+    setUndoSnapshot(state);
     setState((prev) => {
       const nextActivities = { ...prev.activities };
       const nextTasks = { ...prev.tasks };
@@ -202,6 +229,7 @@ export function CrmApp() {
   }
 
   function handleDeleteCompany(companyId) {
+    setUndoSnapshot(state);
     setState((prev) => ({
       ...prev,
       companies: prev.companies.filter((c) => c.id !== companyId),
@@ -210,6 +238,7 @@ export function CrmApp() {
   }
 
   function handleDeleteDeal(dealId) {
+    setUndoSnapshot(state);
     setState((prev) => ({
       ...prev,
       deals: prev.deals.filter((d) => d.id !== dealId),
@@ -239,7 +268,7 @@ export function CrmApp() {
 
   function handleAddActivity(contactId, { type, note }) {
     const entry = {
-      id: crypto.randomUUID(),
+      id: generateId(),
       type,
       note,
       date: new Date().toISOString().slice(0, 16),
@@ -272,7 +301,7 @@ export function CrmApp() {
 
   function handleAddTask(contactId, { title, dueDate }) {
     const task = {
-      id: crypto.randomUUID(),
+      id: generateId(),
       title,
       dueDate,
       done: false,
@@ -363,10 +392,18 @@ export function CrmApp() {
   }
 
   function handleResetDemo() {
+    setUndoSnapshot(state);
     setState(resetCrmState());
     setSelectedContactId(null);
     clearFilters();
     setNotice('Restored sample B2B CRM data.');
+  }
+
+  function handleUndo() {
+    if (!undoSnapshot) return;
+    setState(undoSnapshot);
+    setUndoSnapshot(null);
+    setNotice('Previous state restored.');
   }
 
   const hasActiveFilters =
@@ -602,13 +639,27 @@ export function CrmApp() {
       {notice && (
         <div className="crm-notice" role="status" aria-live="polite">
           <span>{notice}</span>
-          <button
-            type="button"
-            className="crm-text-btn"
-            onClick={() => setNotice(null)}
-          >
-            Dismiss
-          </button>
+          <div className="crm-notice-actions">
+            {undoSnapshot && (
+              <button
+                type="button"
+                className="crm-text-btn"
+                onClick={handleUndo}
+              >
+                Undo
+              </button>
+            )}
+            <button
+              type="button"
+              className="crm-text-btn"
+              onClick={() => {
+                setNotice(null);
+                setUndoSnapshot(null);
+              }}
+            >
+              Dismiss
+            </button>
+          </div>
         </div>
       )}
 
@@ -750,13 +801,13 @@ export function CrmApp() {
                     <div className="crm-company-body">
                       <p>
                         <strong>Website: </strong>
-                        {company.website ? (
+                        {sanitizeHttpUrl(company.website) ? (
                           <a
-                            href={company.website}
+                            href={sanitizeHttpUrl(company.website)}
                             target="_blank"
                             rel="noopener noreferrer"
                           >
-                            {company.website.replace(/^https?:\/\//, '')}
+                            {sanitizeHttpUrl(company.website).replace(/^https?:\/\//, '')}
                           </a>
                         ) : (
                           '—'
@@ -900,6 +951,7 @@ export function CrmApp() {
       />
 
       <EntityModal
+        key={modal ? `${modal.type}-${modal.initial?.id ?? modal.initial?.stage ?? 'new'}` : 'closed'}
         modal={modal}
         companies={state.companies}
         onClose={() => setModal(null)}

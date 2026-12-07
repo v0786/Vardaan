@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { products } from './catalog.mjs';
 import { CrmApp } from './crm/CrmApp.jsx';
+import { generateId } from './crm/crmData.mjs';
 import './style.css';
 
 const editableProducts = new Set(['hr', 'inventory', 'projects']);
@@ -23,7 +24,7 @@ function App() {
       ...current,
       [product.id]: [
         ...(current[product.id] ?? []),
-        { id: crypto.randomUUID(), name: cleanName },
+        { id: generateId(), name: cleanName },
       ],
     }));
     setName('');

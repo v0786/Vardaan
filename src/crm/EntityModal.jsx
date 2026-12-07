@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   COMPANY_SIZES,
   CONTACT_STATUSES,
   DEAL_STAGES,
   DEFAULT_OWNERS,
   STAGE_DEFAULT_PROBABILITY,
+  sanitizeHttpUrl,
 } from './crmData.mjs';
 
 export function EntityModal({ modal, companies, onClose, onSave }) {
@@ -47,7 +48,18 @@ export function EntityModal({ modal, companies, onClose, onSave }) {
     };
   });
 
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    function onKeyDown(e) {
+      if (e.key === 'Escape') onClose();
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
   function updateField(key, val) {
+    setError('');
     setForm((prev) => {
       const next = { ...prev, [key]: val };
       if (type === 'deal' && key === 'stage' && !isEdit) {
@@ -59,6 +71,15 @@ export function EntityModal({ modal, companies, onClose, onSave }) {
 
   function handleSubmit(event) {
     event.preventDefault();
+    if (type === 'company' && form.website.trim()) {
+      const safeUrl = sanitizeHttpUrl(form.website);
+      if (!safeUrl) {
+        setError('Website must be a valid http:// or https:// URL.');
+        return;
+      }
+      onSave(type, initial?.id ?? null, { ...form, website: safeUrl });
+      return;
+    }
     onSave(type, initial?.id ?? null, form);
   }
 
@@ -317,6 +338,12 @@ export function EntityModal({ modal, companies, onClose, onSave }) {
               <option key={owner} value={owner} />
             ))}
           </datalist>
+
+          {error && (
+            <p className="crm-form-error" role="alert">
+              {error}
+            </p>
+          )}
 
           <div className="crm-modal-footer">
             <button

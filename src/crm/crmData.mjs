@@ -35,6 +35,38 @@ export const DEFAULT_OWNERS = [
   'Elena Vance',
 ];
 
+export function generateId() {
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID();
+  }
+  if (typeof globalThis.crypto?.getRandomValues === 'function') {
+    const bytes = new Uint8Array(16);
+    globalThis.crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+  return `id-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export function sanitizeHttpUrl(rawUrl) {
+  const trimmed = String(rawUrl ?? '').trim();
+  if (!trimmed) return '';
+  const candidate = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)
+    ? trimmed
+    : `https://${trimmed}`;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.href;
+    }
+    return '';
+  } catch {
+    return '';
+  }
+}
+
 export function createInitialCrmState() {
   return {
     companies: [
@@ -354,7 +386,10 @@ const CSV_SCHEMAS = {
 };
 
 function escapeCsvCell(value) {
-  const str = value == null ? '' : String(value);
+  let str = value == null ? '' : String(value);
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
   if (/[",\r\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
@@ -462,13 +497,16 @@ const HEADER_ALIASES = {
   },
 };
 
-export function importEntitiesFromCsv(entityType, csvText, idGenerator = () => crypto.randomUUID()) {
+export function importEntitiesFromCsv(entityType, csvText, idGenerator = generateId) {
   const aliases = HEADER_ALIASES[entityType];
   if (!aliases) throw new Error(`Unknown entity type: ${entityType}`);
 
   const matrix = parseCsvRows(csvText);
   if (matrix.length < 2) {
     return { records: [], skipped: 0, error: 'CSV must include a header row and at least one data row.' };
+  }
+  if (matrix.length > 5001) {
+    return { records: [], skipped: 0, error: 'CSV exceeds maximum limit of 5,000 rows.' };
   }
 
   const rawHeaders = matrix[0];
@@ -480,7 +518,13 @@ export function importEntitiesFromCsv(entityType, csvText, idGenerator = () => c
     const rawRow = matrix[r];
     const obj = {};
     colMap.forEach((field, idx) => {
-      if (field) obj[field] = (rawRow[idx] ?? '').trim();
+      if (field) {
+        let val = (rawRow[idx] ?? '').trim();
+        if (/^'[=+\-@\t\r]/.test(val)) {
+          val = val.slice(1);
+        }
+        obj[field] = val;
+      }
     });
 
     if (entityType === 'contacts') {
@@ -508,7 +552,7 @@ export function importEntitiesFromCsv(entityType, csvText, idGenerator = () => c
         name: obj.name,
         industry: obj.industry || 'Other',
         size: COMPANY_SIZES.includes(obj.size) ? obj.size : '11-50',
-        website: obj.website || '',
+        website: sanitizeHttpUrl(obj.website),
       });
     } else if (entityType === 'deals') {
       if (!obj.title) {

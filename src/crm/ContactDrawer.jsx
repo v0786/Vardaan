@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ACTIVITY_TYPES,
   CONTACT_STATUSES,
@@ -28,6 +28,15 @@ export function ContactDrawer({
   const [taskDueDate, setTaskDueDate] = useState(
     new Date().toISOString().slice(0, 10)
   );
+
+  useEffect(() => {
+    if (!contact) return undefined;
+    function onKeyDown(e) {
+      if (e.key === 'Escape') onClose();
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [contact, onClose]);
 
   if (!contact) return null;
 
