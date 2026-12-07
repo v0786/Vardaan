@@ -60,10 +60,10 @@ export function EnterpriseApp() {
           </div>
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
             <select
+              className="crt-select"
               value={testPermission}
               onChange={(e) => setTestPermission(e.target.value)}
               aria-label="Permission to verify"
-              style={{ minHeight: '38px', borderRadius: '8px', border: '1px solid #d4dad6', padding: '0 10px', background: '#fff' }}
             >
               {AVAILABLE_PERMISSIONS.map((perm) => (
                 <option key={perm} value={perm}>{perm}</option>

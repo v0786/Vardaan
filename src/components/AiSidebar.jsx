@@ -434,7 +434,7 @@ export function AiSidebar({ activeId, onSelectProduct, onBackToOverview }) {
                 className="ai-overview-link"
                 onClick={onBackToOverview}
               >
-                ← Overview
+                ← Desktop
               </button>
             </>
           ) : (
@@ -443,12 +443,12 @@ export function AiSidebar({ activeId, onSelectProduct, onBackToOverview }) {
                 type="button"
                 className="ai-avatar"
                 onClick={onBackToOverview}
-                aria-label="Back to Overview"
-                title="Back to Overview"
+                aria-label="Back to Desktop"
+                title="Back to Desktop"
               >
                 V
               </button>
-              <span className="ai-tooltip">Back to Overview</span>
+              <span className="ai-tooltip">Back to Desktop</span>
             </div>
           )}
         </div>

@@ -92,9 +92,9 @@ export function GrowApp() {
             required
           />
           <select
+            className="crt-select"
             value={channel}
             onChange={(e) => setChannel(e.target.value)}
-            style={{ minHeight: '44px', borderRadius: '8px', border: '1px solid #d4dad6', padding: '0 12px', background: '#fff' }}
           >
             <option value="WhatsApp & SMS">WhatsApp &amp; SMS</option>
             <option value="Email">Email</option>

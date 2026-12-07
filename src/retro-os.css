@@ -1,0 +1,826 @@
+/* ==========================================================================
+   VARDAAN RETRO CRT TERMINAL OS THEME
+   Phosphor green (#33ff66) & amber (#ffb000) terminal OS skin across all apps
+   ========================================================================== */
+
+:root {
+  --crt-bg: #050a06;
+  --crt-surface: #0a140c;
+  --crt-surface-alt: #0d1a10;
+  --crt-well: #060d07;
+  --crt-green: #33ff66;
+  --crt-green-dim: rgba(51, 255, 102, 0.16);
+  --crt-amber: #ffb000;
+  --crt-red: #ff5c5c;
+  --crt-ink: #d4f7dc;
+  --crt-muted: #72b383;
+  --crt-border: rgba(51, 255, 102, 0.34);
+  --crt-border-strong: #33ff66;
+  --crt-shadow: 0 0 0 1px rgba(51, 255, 102, 0.22), 0 12px 32px rgba(0, 0, 0, 0.7);
+  --crt-font: ui-monospace, 'JetBrains Mono', 'Cascadia Mono', 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+
+  /* Override base CSS variables used by style.css & crm.css */
+  --ink: var(--crt-ink);
+  --muted: var(--crt-muted);
+  --gold: var(--crt-amber);
+  --line: var(--crt-border);
+  --surface: var(--crt-surface);
+  --bg: var(--crt-bg);
+  font-family: var(--crt-font);
+  color: var(--crt-ink);
+  background: var(--crt-bg);
+}
+
+body {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(51, 255, 102, 0.08), transparent 60%),
+    #040805;
+  color: var(--crt-ink);
+  font-family: var(--crt-font);
+}
+
+/* Subtle non-interactive CRT scanline overlay */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.2) 3px,
+    rgba(0, 0, 0, 0.2) 4px
+  );
+  opacity: 0.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::after {
+    display: none;
+  }
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: var(--crt-font);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--crt-amber);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   RETRO DESKTOP OS (LANDING OVERVIEW #/overview)
+   ========================================================================== */
+
+.crt-desktop {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(circle at 18% 18%, rgba(51, 255, 102, 0.08), transparent 42%),
+    radial-gradient(circle at 82% 80%, rgba(255, 176, 0, 0.06), transparent 45%),
+    #040805;
+  color: var(--crt-ink);
+}
+
+.crt-menubar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 1rem;
+  background: #08110a;
+  border-bottom: 1px solid var(--crt-border-strong);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.6);
+  font-size: 0.78rem;
+}
+
+.crt-menubar-left,
+.crt-menubar-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.crt-sys-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.2rem 0.55rem;
+  background: var(--crt-green);
+  color: #041007;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  border-radius: 2px;
+}
+
+.crt-sys-meta {
+  color: var(--crt-muted);
+  font-size: 0.74rem;
+}
+
+.crt-desktop-workspace {
+  flex: 1;
+  width: min(100%, 1380px);
+  margin: 0 auto;
+  padding: 1.25rem clamp(0.85rem, 3vw, 2rem) 2rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+/* Desktop Window Chrome */
+.crt-window {
+  background: var(--crt-surface);
+  border: 1px solid var(--crt-border-strong);
+  border-radius: 3px;
+  box-shadow:
+    4px 4px 0 rgba(51, 255, 102, 0.18),
+    0 18px 36px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+}
+
+.crt-window-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  background: linear-gradient(90deg, #0e2413 0%, #09170c 100%);
+  border-bottom: 1px solid var(--crt-border);
+  color: var(--crt-green);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.crt-window-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.crt-win-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 0.4rem;
+  border: 1px solid var(--crt-border);
+  border-radius: 2px;
+  background: var(--crt-well);
+  color: var(--crt-green);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.crt-win-btn:hover {
+  background: var(--crt-green);
+  color: #041007;
+}
+
+.crt-window-body {
+  padding: 1rem;
+}
+
+/* Desktop Shortcut Grid */
+.crt-desktop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  gap: 0.75rem;
+}
+
+.crt-app-icon {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+  padding: 0.75rem;
+  border: 1px solid var(--crt-border);
+  border-radius: 2px;
+  background: var(--crt-well);
+  color: var(--crt-ink);
+  text-align: left;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.crt-app-icon:hover {
+  transform: translate(-2px, -2px);
+  border-color: var(--crt-green);
+  background: #0f2113;
+  box-shadow: 3px 3px 0 rgba(51, 255, 102, 0.25);
+}
+
+.crt-app-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.22rem 0.45rem;
+  border: 1px solid var(--crt-green);
+  background: rgba(51, 255, 102, 0.1);
+  color: var(--crt-green);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.crt-app-name {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #e4ffea;
+}
+
+.crt-app-desc {
+  font-size: 0.7rem;
+  color: var(--crt-muted);
+  line-height: 1.35;
+}
+
+/* Boot Terminal & Command Prompt */
+.crt-boot-log {
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--crt-ink);
+  margin-bottom: 1rem;
+}
+
+.crt-boot-line--green {
+  color: var(--crt-green);
+}
+
+.crt-boot-line--amber {
+  color: var(--crt-amber);
+}
+
+.crt-prompt-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.6rem;
+  background: var(--crt-well);
+  border: 1px solid var(--crt-border);
+  border-radius: 2px;
+}
+
+.crt-prompt-prefix {
+  color: var(--crt-amber);
+  font-weight: 700;
+  align-self: center;
+  font-size: 0.82rem;
+}
+
+.crt-prompt-input {
+  flex: 1;
+  min-width: 140px;
+  border: none;
+  background: transparent;
+  color: var(--crt-green);
+  font-size: 0.84rem;
+  outline: none;
+}
+
+.crt-prompt-input::placeholder {
+  color: rgba(114, 179, 131, 0.55);
+}
+
+.crt-quick-cmds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+}
+
+.crt-cmd-chip {
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--crt-border);
+  border-radius: 2px;
+  background: var(--crt-well);
+  color: var(--crt-green);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.crt-cmd-chip:hover {
+  background: var(--crt-green);
+  color: #041007;
+}
+
+.crt-taskbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.55rem 1rem;
+  background: #08110a;
+  border-top: 1px solid var(--crt-border);
+  font-size: 0.74rem;
+}
+
+.crt-taskbar-apps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+/* ==========================================================================
+   WORKSPACE SHELL, WINDOW CHROME & RETRO AI SIDEBAR OVERRIDES
+   ========================================================================== */
+
+.ai-shell {
+  background:
+    radial-gradient(circle at 20% 0%, rgba(51, 255, 102, 0.06), transparent 50%),
+    #040805;
+  color: var(--crt-ink);
+}
+
+/* Retro CRT AI Sidebar */
+.ai-sidebar,
+.ai-chat-panel,
+.ai-mobile-topbar {
+  background: linear-gradient(180deg, rgba(10, 21, 13, 0.96) 0%, rgba(5, 11, 7, 0.98) 100%);
+  border: 1px solid var(--crt-border-strong);
+  box-shadow:
+    3px 3px 0 rgba(51, 255, 102, 0.16),
+    0 20px 44px rgba(0, 0, 0, 0.72);
+  color: var(--crt-ink);
+}
+
+.ai-sidebar--expanded,
+.ai-chat-panel {
+  border-radius: 4px;
+}
+
+.ai-sidebar--collapsed {
+  border-radius: 6px;
+}
+
+.ai-brand-badge {
+  border-radius: 2px;
+  background: var(--crt-green);
+  color: #041007;
+  box-shadow: 0 0 12px rgba(51, 255, 102, 0.4);
+}
+
+.ai-brand-title {
+  color: var(--crt-green);
+  text-shadow: 0 0 8px rgba(51, 255, 102, 0.35);
+}
+
+.ai-brand-sub,
+.ai-chat-status,
+.ai-user-email,
+.ai-nav-group-label {
+  color: var(--crt-muted);
+}
+
+.ai-orb {
+  border-radius: 2px;
+  background: radial-gradient(circle at 35% 35%, #d6ffe0 0%, #33ff66 55%, #0c5e25 100%);
+  box-shadow: 0 0 14px rgba(51, 255, 102, 0.55);
+  border: 1px solid var(--crt-green);
+}
+
+.ai-collapse-btn,
+.ai-ask-pill,
+.ai-chip,
+.ai-overview-link {
+  border-radius: 2px;
+  border-color: var(--crt-border);
+  background: var(--crt-well);
+  color: var(--crt-green);
+}
+
+.ai-collapse-btn:hover,
+.ai-ask-pill:hover,
+.ai-chip:hover,
+.ai-overview-link:hover {
+  background: rgba(51, 255, 102, 0.16);
+  border-color: var(--crt-green);
+  color: #fff;
+}
+
+.ai-kbd {
+  border-radius: 2px;
+  background: rgba(51, 255, 102, 0.14);
+  color: var(--crt-amber);
+}
+
+.ai-sidebar .ai-nav-item {
+  border-radius: 2px;
+  color: var(--crt-ink);
+}
+
+.ai-sidebar .ai-nav-item:hover {
+  background: rgba(51, 255, 102, 0.1);
+  color: var(--crt-green);
+}
+
+.ai-sidebar .ai-nav-item[aria-current='page'] {
+  background: var(--crt-green);
+  color: #041007;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.ai-badge {
+  border-radius: 2px;
+  background: var(--crt-amber);
+  color: #041007;
+}
+
+.ai-user-row {
+  border-radius: 2px;
+  background: var(--crt-well);
+  border: 1px solid var(--crt-border);
+}
+
+.ai-avatar {
+  border-radius: 2px;
+  background: #102a16;
+  border: 1px solid var(--crt-green);
+  color: var(--crt-green);
+}
+
+.ai-msg {
+  border-radius: 2px;
+}
+
+.ai-msg--assistant {
+  background: var(--crt-well);
+  border: 1px solid var(--crt-border);
+  color: var(--crt-ink);
+}
+
+.ai-msg--user {
+  background: #103219;
+  border: 1px solid var(--crt-green);
+  color: #e9ffef;
+}
+
+.ai-chat-panel .ai-chat-form {
+  border-radius: 2px;
+  background: var(--crt-well);
+  border: 1px solid var(--crt-border-strong);
+}
+
+.ai-chat-send {
+  border-radius: 2px;
+  background: var(--crt-green);
+  color: #041007;
+  font-weight: 800;
+}
+
+.ai-chat-send:hover {
+  background: #5cff85;
+}
+
+.ai-tooltip {
+  border-radius: 2px;
+  background: #060f08;
+  border: 1px solid var(--crt-green);
+  color: var(--crt-green);
+}
+
+/* Workspace Window Frame */
+main.ai-main-content {
+  background: var(--crt-surface);
+  border: 1px solid var(--crt-border-strong);
+  border-radius: 3px;
+  box-shadow:
+    4px 4px 0 rgba(51, 255, 102, 0.16),
+    0 20px 44px rgba(0, 0, 0, 0.72);
+  padding: 0 0 1.5rem;
+  overflow: hidden;
+}
+
+.crt-app-titlebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.6rem 1rem;
+  background: linear-gradient(90deg, #0f2614 0%, #09170c 100%);
+  border-bottom: 1px solid var(--crt-border-strong);
+  color: var(--crt-green);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.crt-app-titlebar-left,
+.crt-app-titlebar-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.crt-app-body {
+  padding: 1.25rem clamp(0.85rem, 3vw, 1.75rem) 0.5rem;
+}
+
+.app-route-pill {
+  border-radius: 2px;
+  background: var(--crt-well);
+  border: 1px solid var(--crt-border);
+  color: var(--crt-amber);
+  font-size: 0.72rem;
+}
+
+.app-page-btn {
+  min-height: 30px;
+  border-radius: 2px;
+  border: 1px solid var(--crt-border);
+  background: var(--crt-well);
+  color: var(--crt-green);
+  padding: 0 0.65rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.app-page-btn:hover {
+  background: var(--crt-green);
+  color: #041007;
+}
+
+.app-page-btn--dark {
+  background: var(--crt-amber);
+  border-color: var(--crt-amber);
+  color: #041007;
+}
+
+.app-page-btn--dark:hover {
+  background: #ffc640;
+}
+
+/* ==========================================================================
+   GLOBAL WORKSPACE COMPONENTS SKIN (CRM, HR, INVENTORY, FINANCE, PROJECTS, POS)
+   ========================================================================== */
+
+.tag,
+.eyebrow,
+.crm-kpi-label,
+.feature-mark {
+  color: var(--crt-amber);
+}
+
+.page-header {
+  margin-bottom: 1.35rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px dashed var(--crt-border);
+}
+
+.page-header h2 {
+  color: var(--crt-green);
+  text-shadow: 0 0 10px rgba(51, 255, 102, 0.25);
+  letter-spacing: -0.02em;
+}
+
+.page-header p,
+.crm-kpi-sub,
+.empty-state,
+footer {
+  color: var(--crt-muted);
+}
+
+article,
+.crm-panel,
+.crm-kpi-card,
+.demo-panel,
+.payment-note,
+.crm-modal,
+.crm-drawer {
+  background: var(--crt-well);
+  border: 1px solid var(--crt-border);
+  border-radius: 2px;
+  box-shadow: none;
+  color: var(--crt-ink);
+}
+
+.crm-kpi-value {
+  color: var(--crt-green);
+}
+
+.crm-tabs {
+  background: var(--crt-well);
+  border: 1px solid var(--crt-border);
+  border-radius: 2px;
+}
+
+.crm-tab {
+  color: var(--crt-muted);
+  border-radius: 2px;
+}
+
+.crm-tab:hover {
+  color: var(--crt-green);
+}
+
+.crm-tab.is-active {
+  background: var(--crt-green);
+  color: #041007;
+  box-shadow: none;
+}
+
+.crm-btn,
+.primary-button {
+  border-radius: 2px;
+}
+
+.crm-btn-primary,
+.primary-button {
+  background: var(--crt-green);
+  border-color: var(--crt-green);
+  color: #041007;
+  font-weight: 700;
+}
+
+.crm-btn-primary:hover,
+.primary-button:hover {
+  background: #62ff8a;
+}
+
+.crm-btn-secondary {
+  background: var(--crt-surface);
+  color: var(--crt-green);
+  border: 1px solid var(--crt-border);
+}
+
+.crm-btn-secondary:hover {
+  background: rgba(51, 255, 102, 0.14);
+  border-color: var(--crt-green);
+}
+
+.crm-btn-ghost {
+  color: var(--crt-muted);
+}
+
+.crm-btn-ghost:hover {
+  color: var(--crt-green);
+  background: rgba(51, 255, 102, 0.1);
+}
+
+.crm-btn-danger,
+.remove-button {
+  background: rgba(255, 92, 92, 0.12);
+  color: var(--crt-red);
+  border-color: rgba(255, 92, 92, 0.4);
+}
+
+.crm-btn-danger:hover {
+  background: rgba(255, 92, 92, 0.24);
+}
+
+main input,
+main select,
+main textarea,
+.crt-select,
+.crm-search-input,
+.crm-filter-select,
+.crm-modal-form input,
+.crm-modal-form select,
+.crm-modal-form textarea,
+.crm-drawer-form input,
+.crm-drawer-form select {
+  background: #040905;
+  color: var(--crt-green);
+  border: 1px solid var(--crt-border);
+  border-radius: 2px;
+}
+
+.crt-select {
+  min-height: 40px;
+  padding: 0 0.75rem;
+}
+
+main input::placeholder,
+main textarea::placeholder {
+  color: rgba(114, 179, 131, 0.55);
+}
+
+.crm-banner {
+  background: #0d2212;
+  border: 1px solid var(--crt-green);
+  border-radius: 2px;
+  color: var(--crt-green);
+}
+
+/* Kanban & Tables */
+.crm-stage-col {
+  background: var(--crt-surface);
+  border: 1px solid var(--crt-border);
+  border-radius: 2px;
+}
+
+.crm-stage-col.is-over {
+  background: #102916;
+  border-color: var(--crt-amber);
+}
+
+.crm-stage-count,
+.crm-pill,
+.crm-badge {
+  background: rgba(51, 255, 102, 0.14);
+  color: var(--crt-green);
+  border: 1px solid var(--crt-border);
+  border-radius: 2px;
+}
+
+.crm-deal-card {
+  background: var(--crt-well);
+  border: 1px solid var(--crt-border);
+  border-radius: 2px;
+}
+
+.crm-deal-card:hover {
+  border-color: var(--crt-green);
+}
+
+.crm-stage-total,
+.crm-deal-sub,
+.crm-table th,
+.crm-drawer-subtitle,
+.crm-activity-meta {
+  color: var(--crt-muted);
+}
+
+.crm-table th,
+.crm-table td {
+  border-bottom: 1px solid rgba(51, 255, 102, 0.16);
+  color: var(--crt-ink);
+}
+
+.crm-table tr:hover td {
+  background: rgba(51, 255, 102, 0.06);
+}
+
+.crm-table-link,
+.crm-link {
+  color: var(--crt-amber);
+}
+
+.record-list li {
+  background: var(--crt-surface);
+  border: 1px solid var(--crt-border);
+  border-radius: 2px;
+  color: var(--crt-ink);
+}
+
+.crm-empty-col {
+  border-color: var(--crt-border);
+  color: var(--crt-muted);
+}
+
+.crm-modal-backdrop,
+.crm-drawer-backdrop {
+  background: rgba(2, 6, 3, 0.78);
+  backdrop-filter: blur(3px);
+}
+
+.payment-note {
+  border-color: var(--crt-amber);
+  color: var(--crt-amber);
+}
+
+@media (max-width: 860px) {
+  .crt-desktop-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .ai-mobile-topbar {
+    border-radius: 3px;
+  }
+
+  .ai-mobile-menu-btn,
+  .ai-mobile-ask-btn {
+    border-radius: 2px;
+    border-color: var(--crt-border);
+    background: var(--crt-well);
+    color: var(--crt-green);
+  }
+
+  .ai-sidebar,
+  .ai-sidebar--collapsed,
+  .ai-sidebar--expanded,
+  .ai-chat-panel {
+    border-radius: 3px;
+  }
+}

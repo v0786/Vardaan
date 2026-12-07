@@ -19,6 +19,7 @@ import './style.css';
 import './crm/crm.css';
 import { LandingPage } from './LandingPage.jsx';
 import { AiSidebar } from './components/AiSidebar.jsx';
+import './retro-os.css';
 
 const APP_COMPONENTS = {
   os: OsApp,
@@ -87,8 +88,9 @@ function App() {
       )}
 
       <main className="ai-main-content crm-main">
-        <div className="app-page-bar">
-          <div className="app-page-bar-left">
+        <div className="crt-app-titlebar">
+          <div className="crt-app-titlebar-left">
+            <span>■ /DEV/VARDAAN/{product.id.toUpperCase()}</span>
             {product.id !== 'os' ? (
               <button
                 type="button"
@@ -103,7 +105,7 @@ function App() {
                 className="app-page-btn"
                 onClick={() => navigateTo('landing')}
               >
-                ← Overview
+                ← Desktop
               </button>
             )}
             <span className="app-route-pill">
@@ -111,14 +113,14 @@ function App() {
             </span>
           </div>
 
-          <div className="app-page-bar-right">
+          <div className="crt-app-titlebar-right">
             {product.id !== 'os' && (
               <button
                 type="button"
                 className="app-page-btn"
                 onClick={() => navigateTo('landing')}
               >
-                Overview
+                Desktop
               </button>
             )}
             <button
@@ -126,30 +128,32 @@ function App() {
               className={`app-page-btn ${fullScreen ? 'app-page-btn--dark' : ''}`}
               onClick={() => setFullScreen((prev) => !prev)}
             >
-              {fullScreen ? 'Show Sidebar' : 'Full Screen'}
+              {fullScreen ? '[ SHOW_DOCK ]' : '[ FULL_SCR ]'}
             </button>
           </div>
         </div>
 
-        <header className="page-header">
-          <span className="tag">
-            LOCAL WORKSPACE <span aria-hidden="true">·</span> SAVED IN BROWSER
-          </span>
-          <h2>{product.name}</h2>
-          <p>{product.description}</p>
-        </header>
+        <div className="crt-app-body">
+          <header className="page-header">
+            <span className="tag">
+              LOCAL WORKSPACE <span aria-hidden="true">·</span> SAVED IN BROWSER
+            </span>
+            <h2>{product.name}</h2>
+            <p>{product.description}</p>
+          </header>
 
-        <ActiveAppComponent onSelectProduct={selectProduct} />
+          <ActiveAppComponent onSelectProduct={selectProduct} />
 
-        {product.id === 'pay' && (
-          <p className="payment-note">
-            Cashfree checkout is disabled until secure server integration is implemented.
-          </p>
-        )}
+          {product.id === 'pay' && (
+            <p className="payment-note">
+              Cashfree checkout is disabled until secure server integration is implemented.
+            </p>
+          )}
 
-        <footer>
-          Prototype only. Records save locally in your browser. Do not enter personal or financial information.
-        </footer>
+          <footer>
+            Prototype only. Records save locally in your browser. Do not enter personal or financial information.
+          </footer>
+        </div>
       </main>
     </div>
   );

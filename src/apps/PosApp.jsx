@@ -246,10 +246,10 @@ export function PosApp() {
             aria-label="Customer name"
           />
           <select
+            className="crt-select"
             value={method}
             onChange={(e) => setMethod(e.target.value)}
             aria-label="Payment method"
-            style={{ minHeight: '44px', borderRadius: '8px', border: '1px solid #d4dad6', padding: '0 12px', background: '#fff' }}
           >
             <option value="UPI">UPI</option>
             <option value="Card">Card</option>
