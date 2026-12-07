@@ -3,9 +3,10 @@ import { createRoot } from 'react-dom/client';
 import { products } from './catalog.mjs';
 import { CrmApp } from './crm/CrmApp.jsx';
 import { generateId } from './crm/crmData.mjs';
+import { HrApp } from './hr/HrApp.jsx';
 import './style.css';
 
-const editableProducts = new Set(['hr', 'inventory', 'projects']);
+const editableProducts = new Set(['inventory', 'projects']);
 
 function App() {
   const [active, setActive] = useState('crm');
@@ -64,10 +65,10 @@ function App() {
         <p className="sidebar-note">A workspace for your business</p>
       </aside>
 
-      <main className={product.id === 'crm' ? 'crm-main' : undefined}>
+      <main className={product.id === 'crm' || product.id === 'hr' ? 'crm-main' : undefined}>
         <header className="page-header">
           <span className="tag">
-            {product.id === 'crm' ? (
+            {product.id === 'crm' || product.id === 'hr' ? (
               <>LOCAL WORKSPACE <span aria-hidden="true">·</span> SAVED IN BROWSER</>
             ) : (
               <>LOCAL DEMO <span aria-hidden="true">·</span> NOT CONNECTED</>
@@ -79,6 +80,8 @@ function App() {
 
         {product.id === 'crm' ? (
           <CrmApp />
+        ) : product.id === 'hr' ? (
+          <HrApp />
         ) : (
           <section className="grid" aria-label={`${product.name} capabilities`}>
             {product.features.map((feature) => (
