@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { products } from '../catalog.mjs';
 import './ai-sidebar.css';
 
 const NAV_GROUPS = [
@@ -35,6 +36,24 @@ const NAV_GROUPS = [
       { id: 'enterprise', label: 'Enterprise' },
     ],
   },
+];
+
+const PRODUCT_BY_ID = Object.fromEntries(products.map((item) => [item.id, item]));
+
+const KEYWORD_ALIASES = [
+  { id: 'crm', terms: ['crm', 'lead', 'contact', 'deal', 'pipeline', 'sales'] },
+  { id: 'finance', terms: ['finance', 'profit', 'expense', 'ledger', 'cash', 'margin'] },
+  { id: 'hr', terms: ['hr', 'team', 'employee', 'leave', 'attendance', 'people'] },
+  { id: 'inventory', terms: ['inventory', 'stock', 'sku', 'supplier', 'warehouse'] },
+  { id: 'projects', terms: ['project', 'task', 'milestone'] },
+  { id: 'pos', terms: ['pos', 'billing', 'cart', 'invoice', 'checkout'] },
+  { id: 'pay', terms: ['pay', 'payment', 'cashfree'] },
+  { id: 'grow', terms: ['grow', 'campaign', 'referral', 'marketing'] },
+  { id: 'flow', terms: ['flow', 'automation', 'workflow'] },
+  { id: 'insight', terms: ['insight', 'analytics', 'report', 'kpi'] },
+  { id: 'enterprise', terms: ['enterprise', 'tenant', 'sso', 'audit'] },
+  { id: 'os', terms: ['os', 'branch', 'organization'] },
+  { id: 'ai', terms: ['vardaan ai', 'assistant'] },
 ];
 
 function NavIcon({ id }) {
@@ -153,29 +172,34 @@ function NavIcon({ id }) {
   }
 }
 
-function buildAssistantReply(prompt, onSelectProduct) {
+function buildAssistantReply(prompt, activeId, onSelectProduct, onBackToOverview) {
   const q = prompt.toLowerCase();
-  if (q.includes('crm') || q.includes('lead') || q.includes('deal')) {
-    onSelectProduct('crm');
-    return 'Switched to Vardaan CRM. You can review your pipeline stages, contacts, and follow-ups.';
+
+  if (q.includes('overview') || q.includes('landing') || q.includes('home')) {
+    onBackToOverview();
+    return 'Returned to the Vardaan Overview landing page.';
   }
-  if (q.includes('finance') || q.includes('profit') || q.includes('expense')) {
-    onSelectProduct('finance');
-    return 'Opened Vardaan Finance. Check income, expenses, and net profit margin here.';
+
+  if (q.includes('modules') || q.includes('list') || q.includes('all')) {
+    const names = products.map((item) => item.name.replace('Vardaan ', '')).join(', ');
+    return `Available Vardaan modules (${products.length}): ${names}. Ask me to open any of them.`;
   }
-  if (q.includes('hr') || q.includes('team') || q.includes('leave')) {
-    onSelectProduct('hr');
-    return 'Opened Vardaan HR. You can manage employees, attendance, and leave approvals.';
+
+  const matched = KEYWORD_ALIASES.find((entry) =>
+    entry.terms.some((term) => q.includes(term)),
+  );
+  if (matched && PRODUCT_BY_ID[matched.id]) {
+    const target = PRODUCT_BY_ID[matched.id];
+    onSelectProduct(target.id);
+    return `Opened ${target.name} (${target.description}). Key areas: ${target.features.join(', ')}.`;
   }
-  if (q.includes('inventory') || q.includes('stock')) {
-    onSelectProduct('inventory');
-    return 'Opened Vardaan Inventory. Low-stock alerts and purchase orders are ready.';
+
+  const current = PRODUCT_BY_ID[activeId];
+  if (current && (q.includes('feature') || q.includes('what') || q.includes('help'))) {
+    return `${current.name} covers ${current.features.join(', ')} (Role: ${current.role}). Ask to switch to CRM, Finance, HR, Inventory, Projects, or Overview.`;
   }
-  if (q.includes('project') || q.includes('task')) {
-    onSelectProduct('projects');
-    return 'Opened Vardaan Projects. Track active projects and open tasks.';
-  }
-  return 'I can jump you to any Vardaan module—try asking for CRM, Finance, HR, Inventory, or Projects.';
+
+  return 'I can jump you to any Vardaan workspace or list its capabilities—try asking for CRM, Finance, HR, Inventory, Projects, or "all modules".';
 }
 
 export function AiSidebar({ activeId, onSelectProduct, onBackToOverview }) {
@@ -189,21 +213,36 @@ export function AiSidebar({ activeId, onSelectProduct, onBackToOverview }) {
     },
   ]);
 
+  const inputRef = useRef(null);
+  const messagesEndRef = useRef(null);
+
   useEffect(() => {
     function onKeyDown(event) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'j') {
         event.preventDefault();
         setChatOpen((prev) => !prev);
+      } else if (event.key === 'Escape' && chatOpen) {
+        setChatOpen(false);
       }
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [chatOpen]);
+
+  useEffect(() => {
+    if (chatOpen) {
+      inputRef.current?.focus();
+    }
+  }, [chatOpen]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, chatOpen]);
 
   function submitPrompt(text) {
     const trimmed = text.trim();
     if (!trimmed) return;
-    const reply = buildAssistantReply(trimmed, onSelectProduct);
+    const reply = buildAssistantReply(trimmed, activeId, onSelectProduct, onBackToOverview);
     setMessages((prev) => [
       ...prev,
       { role: 'user', text: trimmed },
@@ -375,6 +414,7 @@ export function AiSidebar({ activeId, onSelectProduct, onBackToOverview }) {
                 {msg.text}
               </div>
             ))}
+            <div ref={messagesEndRef} />
           </div>
 
           <div className="ai-chat-suggestions">
@@ -384,13 +424,17 @@ export function AiSidebar({ activeId, onSelectProduct, onBackToOverview }) {
             <button type="button" className="ai-chip" onClick={() => submitPrompt('Check Finance')}>
               Check Finance
             </button>
-            <button type="button" className="ai-chip" onClick={() => submitPrompt('Open HR')}>
-              Open HR
+            <button type="button" className="ai-chip" onClick={() => submitPrompt('Open Inventory')}>
+              Inventory
+            </button>
+            <button type="button" className="ai-chip" onClick={() => submitPrompt('All modules')}>
+              All modules
             </button>
           </div>
 
           <form className="ai-chat-form" onSubmit={handleFormSubmit}>
             <input
+              ref={inputRef}
               type="text"
               className="ai-chat-input"
               placeholder="Ask Vardaan AI anything..."

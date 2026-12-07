@@ -6,9 +6,9 @@ import { HrApp } from './hr/HrApp.jsx';
 import { InventoryApp } from './inventory/InventoryApp.jsx';
 import { ProjectsApp } from './projects/ProjectsApp.jsx';
 import { FinanceApp } from './finance/FinanceApp.jsx';
+import './style.css';
 import { LandingPage } from './LandingPage.jsx';
 import { AiSidebar } from './components/AiSidebar.jsx';
-import './style.css';
 
 const workspaceIds = new Set(['crm', 'hr', 'inventory', 'projects', 'finance']);
 
