@@ -7,6 +7,7 @@ import { InventoryApp } from './inventory/InventoryApp.jsx';
 import { ProjectsApp } from './projects/ProjectsApp.jsx';
 import { FinanceApp } from './finance/FinanceApp.jsx';
 import { LandingPage } from './LandingPage.jsx';
+import { AiSidebar } from './components/AiSidebar.jsx';
 import './style.css';
 
 const workspaceIds = new Set(['crm', 'hr', 'inventory', 'projects', 'finance']);
@@ -31,44 +32,14 @@ function App() {
   }
 
   return (
-    <div className="shell">
-      <aside className="sidebar">
-        <div className="brand">
-          <h1>VARDAAN</h1>
-          <p>Manage. Grow. Prosper.</p>
-          <button
-            type="button"
-            onClick={() => setView('landing')}
-            style={{
-              marginTop: '0.75rem',
-              background: 'transparent',
-              border: '1px solid currentColor',
-              color: 'inherit',
-              padding: '0.25rem 0.6rem',
-              fontSize: '0.75rem',
-              cursor: 'pointer',
-              borderRadius: '2px',
-            }}
-          >
-            ← Overview
-          </button>
-        </div>
-        <nav aria-label="Products">
-          {products.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-current={product.id === item.id ? 'page' : undefined}
-              onClick={() => selectProduct(item.id)}
-            >
-              {item.name}
-            </button>
-          ))}
-        </nav>
-        <p className="sidebar-note">A workspace for your business</p>
-      </aside>
+    <div className="ai-shell">
+      <AiSidebar
+        activeId={product.id}
+        onSelectProduct={selectProduct}
+        onBackToOverview={() => setView('landing')}
+      />
 
-      <main className={isWorkspace ? 'crm-main' : undefined}>
+      <main className={`ai-main-content ${isWorkspace ? 'crm-main' : ''}`}>
         <header className="page-header">
           <span className="tag">
             {isWorkspace ? (
